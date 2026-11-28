@@ -12,3 +12,16 @@ vittaFrontend/ios/
 
 *.class
 vittaBackend/*.class
+
+# Saída de build do backend (Maven)
+target/
+
+# Configurações locais de IDE
+.idea/
+*.iml
+.vscode/
+
+# Variáveis de ambiente / segredos (o .env.example é versionado)
+.env
+.env.*
+!.env.example
