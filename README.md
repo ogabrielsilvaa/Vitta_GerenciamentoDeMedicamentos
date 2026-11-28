@@ -19,7 +19,7 @@ A solução foi projetada para trazer praticidade, segurança e confiabilidade n
 - Segurança: Spring Security (com autenticação via JWT)
 - Persistência: Spring Data JPA com Hibernate
 - Validação: Spring Validation (Bean Validation)
-- Banco de Dados (Dev): MySQL
+- Banco de Dados (Dev): PostgreSQL 17 (Docker)
 - Banco de Dados (Prod): PostgreSQL
 - Documentação API: SpringDoc (OpenAPI/Swagger)
 - Build Tool: Maven (ou Gradle)
@@ -41,20 +41,24 @@ A solução foi projetada para trazer praticidade, segurança e confiabilidade n
     mvn clean install
     ```
 4.  Configure as variáveis de ambiente (veja a próxima seção).
-5.  Rode a aplicação:
+5.  Suba o banco PostgreSQL local, a partir de `vittaBackend/`:
+    ```sh
+    docker compose up -d postgres
+    ```
+6.  Rode a aplicação, também a partir de `vittaBackend/`:
     ```sh
     mvn spring-boot:run
     ```
 
 ## ⚙️ Configuração de Ambiente
-Este projeto utiliza **Variáveis de Ambiente** para armazenar informações sensíveis (como senhas de banco de dados e chaves de API). Para executar a aplicação, você precisará configurar as seguintes variáveis:
+Este projeto utiliza **Variáveis de Ambiente** para armazenar informações sensíveis (como senhas de banco de dados e chaves de API). Copie `vittaBackend/.env.example` para `vittaBackend/.env` e preencha as seguintes variáveis:
 
-* `SPRING_DATASOURCE_URL`: A URL de conexão JDBC do seu banco.
-    * *Exemplo:* `jdbc:mysql://localhost:3306/vittadb`
-* `SPRING_DATASOURCE_USERNAME`: O nome de usuário do banco.
-    * *Exemplo:* `root`
-* `SPRING_DATASOURCE_PASSWORD`: A senha do banco de dados.
-* `API_SECURITY_TOKEN_SECRET`: Uma chave secreta longa e aleatória para a assinatura dos tokens JWT.
+* `SPRING_PROFILES_ACTIVE`: O profile do Spring, `dev` (padrão) ou `prod`.
+* `DB_URL`: A URL de conexão JDBC do banco.
+    * *Exemplo:* `jdbc:postgresql://localhost:5432/vittadb`
+* `DB_USER`: O nome de usuário do banco. No ambiente local, também cria o usuário do container PostgreSQL.
+* `DB_PASSWORD`: A senha do banco de dados. No ambiente local, também define a senha do container.
+* `JWT_SECRET`: Uma chave secreta longa e aleatória para a assinatura dos tokens JWT.
 
 ## 📚 Documentação da API
 
