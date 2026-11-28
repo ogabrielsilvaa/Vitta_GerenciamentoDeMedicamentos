@@ -9,16 +9,15 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 
 @Service
 public class JwtTokenService {
 
     @Value("${api.security.token.secret}")
-    private String SECRET_KEY; // Chave secreta utilizada para gerar e verificar o token
+    private String SECRET_KEY;
 
-    private static final String ISSUER = "pizzurg-api"; // Emissor do token
+    private static final String ISSUER = "vitta-api";
 
     public String generateToken(UserDetailsImpl user) {
         try {
@@ -65,10 +64,10 @@ public class JwtTokenService {
     }
 
     private Instant creationDate() {
-        return ZonedDateTime.now(ZoneId.of("America/Recife")).toInstant();
+        return Instant.now();
     }
 
     private Instant expirationDate() {
-        return ZonedDateTime.now(ZoneId.of("America/Recife")).plusHours(4).toInstant();
+        return Instant.now().plus(30, ChronoUnit.DAYS);
     }
 }

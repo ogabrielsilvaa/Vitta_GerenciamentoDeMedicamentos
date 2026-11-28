@@ -43,6 +43,11 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
                     Usuario user = maybeUser.get();
                     UserDetailsImpl userDetails = new UserDetailsImpl(user);
 
+                    if (!userDetails.isEnabled()) {
+                        filterChain.doFilter(request, response);
+                        return;
+                    }
+
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
