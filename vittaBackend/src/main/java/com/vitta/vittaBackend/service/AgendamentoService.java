@@ -71,7 +71,7 @@ public class AgendamentoService {
     ) {
         LocalDateTime inicioIntervalo = (dataInicio != null) ? dataInicio.atStartOfDay() : null;
 
-        LocalDateTime fimIntervalo = (dataFim != null) ? dataFim.atTime(LocalTime.MAX) : null;
+        LocalDateTime fimIntervalo = (dataFim != null) ? dataFim.plusDays(1).atStartOfDay() : null;
 
         return agendamentoRepository.listarAgendamentosAtivos(usuarioId, inicioIntervalo, fimIntervalo)
                 .stream()

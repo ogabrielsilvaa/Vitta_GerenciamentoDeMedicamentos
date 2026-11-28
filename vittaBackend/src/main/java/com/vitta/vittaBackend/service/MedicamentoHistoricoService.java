@@ -23,10 +23,8 @@ import com.lowagie.text.Font;
 import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
-import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -180,7 +178,7 @@ public class MedicamentoHistoricoService {
     public byte[] gerarRelatorioPdf(Integer usuarioId) {
         LocalDate hoje = LocalDate.now();
         LocalDateTime inicioMes = hoje.withDayOfMonth(1).atStartOfDay();
-        LocalDateTime fimMes = hoje.with(TemporalAdjusters.lastDayOfMonth()).atTime(LocalTime.MAX);
+        LocalDateTime fimMes = inicioMes.plusMonths(1);
 
         List<MedicamentoHistorico> historicos = medicamentoHistoricoRepository.listarHistoricoPorPeriodo(usuarioId, inicioMes, fimMes);
 
@@ -261,7 +259,7 @@ public class MedicamentoHistoricoService {
     public List<MedicamentoHistoricoDTOResponse> listarDadosRelatorioMensal(Integer usuarioId) {
         LocalDate hoje = LocalDate.now();
         LocalDateTime inicioMes = hoje.withDayOfMonth(1).atStartOfDay();
-        LocalDateTime fimMes = hoje.with(TemporalAdjusters.lastDayOfMonth()).atTime(LocalTime.MAX);
+        LocalDateTime fimMes = inicioMes.plusMonths(1);
 
         List<MedicamentoHistorico> historicos = medicamentoHistoricoRepository.listarHistoricoPorPeriodo(
                 usuarioId,

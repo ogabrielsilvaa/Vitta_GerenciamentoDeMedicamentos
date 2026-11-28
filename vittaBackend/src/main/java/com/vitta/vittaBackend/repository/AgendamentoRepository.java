@@ -23,15 +23,15 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Intege
      *
      * @param usuarioId O ID do usuário dono dos agendamentos.
      * @param dataInicio A data/hora inicial do filtro (se nulo, não filtra por início).
-     * @param dataFim A data/hora final do filtro (se nulo, não filtra por fim).
+     * @param dataFim A data/hora final do filtro, exclusiva (se nulo, não filtra por fim).
      * @return Uma lista de entidades {@link Agendamento} ativas para o usuário especificado.
      */
     @Query(
             "SELECT a FROM Agendamento a " +
                     "JOIN FETCH a.tratamento t " +
-                    "WHERE a.usuario.id = :usuarioId AND a.status > 0" +
-                    "AND (:dataInicio IS NULL OR a.horarioDoAgendamento >= :dataInicio) " +
-                    "AND (:dataFim IS NULL OR a.horarioDoAgendamento <= :dataFim) " +
+                    "WHERE a.usuario.id = :usuarioId AND a.status > 0 " +
+                    "AND (cast(:dataInicio as LocalDateTime) IS NULL OR a.horarioDoAgendamento >= :dataInicio) " +
+                    "AND (cast(:dataFim as LocalDateTime) IS NULL OR a.horarioDoAgendamento < :dataFim) " +
                     "ORDER BY a.horarioDoAgendamento ASC"
     )
     List<Agendamento> listarAgendamentosAtivos(
