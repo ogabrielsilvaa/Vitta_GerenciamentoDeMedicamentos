@@ -207,6 +207,43 @@ class UsuarioServiceTest {
     }
 
     /**
+     * Testa que o e-mail duplicado é detectado mesmo quando digitado com maiúsculas e espaços.
+     */
+    @Test
+    @DisplayName("Deve falhar ao criar usuário com email existente digitado com maiúsculas")
+    void deveFalharCriarUsuarioEmailDuplicadoComMaiusculas() {
+        UsuarioDTORequest request = new UsuarioDTORequest();
+        request.setEmail("  Joao@Email.com ");
+
+        when(usuarioRepository.findByEmail("joao@email.com")).thenReturn(Optional.of(usuarioMock));
+
+        assertThrows(RuntimeException.class, () -> {
+            usuarioService.criarUsuario(request);
+        });
+
+        verify(usuarioRepository, never()).save(any(Usuario.class));
+    }
+
+    /**
+     * Testa a autenticação com e-mail digitado com maiúsculas e espaços.
+     */
+    @Test
+    @DisplayName("Deve autenticar usuário com email digitado com maiúsculas e espaços")
+    void deveAutenticarUsuarioComEmailNaoNormalizado() {
+        UsuarioLoginDto loginDto = new UsuarioLoginDto(" Joao@Email.com ", "senha123");
+
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                .thenReturn(mock(Authentication.class));
+        when(usuarioRepository.findByEmail("joao@email.com")).thenReturn(Optional.of(usuarioMock));
+        when(jwtTokenService.generateToken(any(UserDetailsImpl.class))).thenReturn("token.jwt.falso");
+
+        RecoveryJwtTokenDto response = usuarioService.autenticarUsuario(loginDto);
+
+        assertEquals("token.jwt.falso", response.token());
+        verify(authenticationManager).authenticate(argThat(auth -> "joao@email.com".equals(auth.getPrincipal())));
+    }
+
+    /**
      * Testa a autenticação (login) bem-sucedida.
      * Verifica se o token JWT é gerado.
      */
