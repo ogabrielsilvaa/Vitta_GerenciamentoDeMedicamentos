@@ -126,6 +126,9 @@ public class AgendamentoService {
         Usuario usuario = usuarioRepository.getReferenceById(usuarioId);
 
         Tratamento tratamento = tratamentoRepository.listarTratamentoPorId(agendamentoDTORequest.getTratamentoId(), usuarioId);
+        if (tratamento == null) {
+            throw new EntityNotFoundException("Tratamento não encontrado ou não pertence a este usuário.");
+        }
         // fazer as verificações de regra de negócio para garantir
         // que não crie agendamentos associados a tratamentos inválidos
         if (tratamento.getStatus() != TratamentoStatus.ATIVO) {

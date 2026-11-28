@@ -13,6 +13,7 @@ import com.vitta.vittaBackend.enums.tratamento.TratamentoStatus;
 import com.vitta.vittaBackend.repository.AgendamentoRepository;
 import com.vitta.vittaBackend.repository.TratamentoRepository;
 import com.vitta.vittaBackend.repository.UsuarioRepository;
+import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -131,6 +132,26 @@ class AgendamentoServiceTest {
         assertThrows(IllegalArgumentException.class, () -> {
             agendamentoService.criarAgendamento(request, 1);
         });
+    }
+
+    /**
+     * Testa que não é possível criar agendamento em um tratamento de outro usuário (ou inexistente).
+     */
+    @Test
+    @DisplayName("Deve falhar ao criar agendamento em tratamento de outro usuário")
+    void deveFalharAgendamentoEmTratamentoDeOutroUsuario() {
+        AgendamentoDTORequest request = new AgendamentoDTORequest();
+        request.setTratamentoId(200);
+        request.setHorarioDoAgendamento(LocalDateTime.now().plusDays(1));
+
+        when(usuarioRepository.getReferenceById(1)).thenReturn(usuarioMock);
+        when(tratamentoRepository.listarTratamentoPorId(200, 1)).thenReturn(null);
+
+        assertThrows(EntityNotFoundException.class, () -> {
+            agendamentoService.criarAgendamento(request, 1);
+        });
+
+        verify(agendamentoRepository, never()).save(any(Agendamento.class));
     }
 
     /**
