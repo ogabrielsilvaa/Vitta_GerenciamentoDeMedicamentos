@@ -22,6 +22,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
+import java.util.Locale;
 
 /**
  * Camada de serviço para gerenciar a lógica de negócio dos Usuários.
@@ -116,15 +117,16 @@ public class UsuarioService {
      * ou se a role padrão 'ROLE_CUSTOMER' não for encontrada no sistema.
      */
     public void criarUsuario(UsuarioDTORequest usuarioDTORequest) {
+        String email = normalizarEmail(usuarioDTORequest.getEmail());
 
-        if (usuarioRepository.findByEmail(usuarioDTORequest.getEmail()).isPresent()) {
+        if (usuarioRepository.findByEmail(email).isPresent()) {
             throw new RuntimeException("Usuário com este email já existe");
         }
 
         Usuario novoUsuario = new Usuario();
         novoUsuario.setNome(usuarioDTORequest.getNome());
         novoUsuario.setTelefone(usuarioDTORequest.getTelefone());
-        novoUsuario.setEmail(usuarioDTORequest.getEmail().toLowerCase());
+        novoUsuario.setEmail(email);
 
         novoUsuario.setSenha(passwordEncoder.encode(usuarioDTORequest.getSenha()));
 
@@ -147,14 +149,15 @@ public class UsuarioService {
      * @throws RuntimeException se o usuário com o e-mail fornecido não for encontrado após a autenticação.
      */
     public RecoveryJwtTokenDto autenticarUsuario(UsuarioLoginDto usuarioLoginDTO) {
+        String email = normalizarEmail(usuarioLoginDTO.email());
 
         // Autentica o usuário
         authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(usuarioLoginDTO.email().toLowerCase(), usuarioLoginDTO.senha())
+                new UsernamePasswordAuthenticationToken(email, usuarioLoginDTO.senha())
         );
 
         // Busca usuário no banco
-        Usuario usuario = usuarioRepository.findByEmail(usuarioLoginDTO.email().toLowerCase())
+        Usuario usuario = usuarioRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
 
         // Gera token JWT
@@ -218,6 +221,17 @@ public class UsuarioService {
             throw new EntityNotFoundException("Usuário não encontrado com o ID: " + usuarioId);
         }
         return usuario;
+    }
+
+    /**
+     * Padroniza o e-mail (sem espaços nas pontas e em minúsculas) para que cadastro e login
+     * comparem sempre o mesmo valor, independentemente de como o usuário digitou.
+     *
+     * @param email O e-mail como recebido na requisição.
+     * @return O e-mail normalizado.
+     */
+    private String normalizarEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
     //    /**

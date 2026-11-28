@@ -1,6 +1,10 @@
 import axios from 'axios';
 
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL || "http://academico3.rj.senac.br/vitta";
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
+
+if (!BASE_URL) {
+  throw new Error("EXPO_PUBLIC_API_URL não definida. Crie o arquivo vittaFrontend/.env a partir do .env.example.");
+}
 
 export const apiManager = axios.create({
   baseURL: BASE_URL,
