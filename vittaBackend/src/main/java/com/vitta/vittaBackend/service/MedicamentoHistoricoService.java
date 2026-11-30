@@ -1,9 +1,9 @@
 package com.vitta.vittaBackend.service;
 
-import com.lowagie.text.*;
-import com.lowagie.text.pdf.PdfPCell;
-import com.lowagie.text.pdf.PdfPTable;
-import com.lowagie.text.pdf.PdfWriter;
+import org.openpdf.text.*;
+import org.openpdf.text.pdf.PdfPCell;
+import org.openpdf.text.pdf.PdfPTable;
+import org.openpdf.text.pdf.PdfWriter;
 import com.vitta.vittaBackend.dto.request.medicamentoHistorico.MedicamentoHistoricoDTORequest;
 import com.vitta.vittaBackend.dto.request.medicamentoHistorico.MedicamentoHistoricoAtualizarDTORequest;
 import com.vitta.vittaBackend.dto.response.medicamentoHistorico.MedicamentoHistoricoDTOResponse;
@@ -15,11 +15,10 @@ import com.vitta.vittaBackend.repository.MedicamentoHistoricoRepository;
 import com.vitta.vittaBackend.repository.UsuarioRepository;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
-import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
 import java.awt.*;
-import com.lowagie.text.Font;
+import org.openpdf.text.Font;
 import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -35,18 +34,15 @@ public class MedicamentoHistoricoService {
     private final MedicamentoHistoricoRepository medicamentoHistoricoRepository;
     private final AgendamentoRepository agendamentoRepository;
     private final UsuarioRepository usuarioRepository;
-    private final ModelMapper modelMapper;
 
     public MedicamentoHistoricoService(
             MedicamentoHistoricoRepository medicamentoHistoricoRepository,
             AgendamentoRepository agendamentoRepository,
-            UsuarioRepository usuarioRepository,
-            ModelMapper modelMapper
+            UsuarioRepository usuarioRepository
     ) {
         this.medicamentoHistoricoRepository = medicamentoHistoricoRepository;
         this.agendamentoRepository = agendamentoRepository;
         this.usuarioRepository = usuarioRepository;
-        this.modelMapper = modelMapper;
     }
 
     /**
