@@ -17,7 +17,6 @@ import com.vitta.vittaBackend.repository.TratamentoRepository;
 import com.vitta.vittaBackend.repository.UsuarioRepository;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
-import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -35,22 +34,19 @@ public class TratamentoService {
     private final MedicamentoRepository medicamentoRepository;
     private final UsuarioRepository usuarioRepository;
     private final AgendamentoService agendamentoService;
-    private final ModelMapper modelMapper;
 
     public TratamentoService(
             TratamentoRepository tratamentoRepository,
             AgendamentoRepository agendamentoRepository,
             MedicamentoRepository medicamentoRepository,
             UsuarioRepository usuarioRepository,
-            AgendamentoService agendamentoService,
-            ModelMapper modelMapper
+            AgendamentoService agendamentoService
     ) {
         this.tratamentoRepository = tratamentoRepository;
         this.agendamentoRepository = agendamentoRepository;
         this.medicamentoRepository = medicamentoRepository;
         this.usuarioRepository = usuarioRepository;
         this.agendamentoService = agendamentoService;
-        this.modelMapper = modelMapper;
     }
 
     /**
