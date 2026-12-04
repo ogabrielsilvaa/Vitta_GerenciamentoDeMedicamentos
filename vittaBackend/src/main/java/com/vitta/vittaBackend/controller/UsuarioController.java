@@ -47,7 +47,7 @@ public class UsuarioController {
      */
     @PostMapping("/cadastrar")
     @Operation(summary = "Cadastrar Usuário.", description = "Endpoint para cadastrar Usuários, com SecurityJWT.")
-    public ResponseEntity<Void> criarUsuario(@RequestBody UsuarioDTORequest usuarioDTORequest) {
+    public ResponseEntity<Void> criarUsuario(@RequestBody @Valid UsuarioDTORequest usuarioDTORequest) {
         usuarioService.criarUsuario(usuarioDTORequest);
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
@@ -64,7 +64,7 @@ public class UsuarioController {
      */
     @PostMapping("/login")
     @Operation(summary = "Login de Usuário.", description = "Endpoint para fazer o Login de 1 Usuário cadastrado no Banco.")
-    public ResponseEntity<RecoveryJwtTokenDto> autenticarUsuarioSecurity(@RequestBody UsuarioLoginDto usuarioLoginDTO) {
+    public ResponseEntity<RecoveryJwtTokenDto> autenticarUsuarioSecurity(@RequestBody @Valid UsuarioLoginDto usuarioLoginDTO) {
         RecoveryJwtTokenDto token = usuarioService.autenticarUsuario(usuarioLoginDTO);
         return new ResponseEntity<>(token, HttpStatus.OK);
     }
