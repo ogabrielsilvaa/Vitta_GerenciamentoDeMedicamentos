@@ -1,0 +1,153 @@
+package com.vitta.vittaBackend.exception;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class GlobalExceptionHandlerTest {
+
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.standaloneSetup(new FakeController())
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+    }
+
+    @Test
+    void deveRetornar404ComMensagemDaExcecao() throws Exception {
+        mockMvc.perform(get("/fake/not-found"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("Não encontrado"))
+                .andExpect(jsonPath("$.detail").value("Medicamento não encontrado."));
+    }
+
+    @Test
+    void deveRetornar422ParaRegraDeNegocio() throws Exception {
+        mockMvc.perform(get("/fake/business"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.detail").value("Este agendamento já foi concluído ou cancelado."));
+    }
+
+    @Test
+    void deveRetornar409ParaConflito() throws Exception {
+        mockMvc.perform(get("/fake/conflict"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Já existe uma conta com este e-mail."));
+    }
+
+    @Test
+    void deveRetornar401ParaCredenciaisInvalidas() throws Exception {
+        mockMvc.perform(get("/fake/bad-credentials"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("E-mail ou senha incorretos."));
+    }
+
+    @Test
+    void deveRetornar400ComErrosPorCampoNaValidacao() throws Exception {
+        mockMvc.perform(post("/fake/validation")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\": \"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Dados inválidos"))
+                .andExpect(jsonPath("$.errors.nome").value("O nome é obrigatório."));
+    }
+
+    @Test
+    void deveRetornar400EmPortuguesParaJsonMalFormado() throws Exception {
+        mockMvc.perform(post("/fake/validation")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{nome"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(ProblemDetails.defaultDetail(org.springframework.http.HttpStatus.BAD_REQUEST)));
+    }
+
+    @Test
+    void deveRetornar413ParaArquivoGrandeDemais() throws Exception {
+        mockMvc.perform(get("/fake/too-large"))
+                .andExpect(status().isPayloadTooLarge())
+                .andExpect(jsonPath("$.detail").value("O arquivo enviado é grande demais."));
+    }
+
+    @Test
+    void deveRetornar415ParaFormatoDeArquivoNaoAceito() throws Exception {
+        mockMvc.perform(get("/fake/unsupported-file"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.detail").value("Envie uma imagem JPG ou PNG."));
+    }
+
+    @Test
+    void deveRetornar500SemExporDetalhesTecnicos() throws Exception {
+        mockMvc.perform(get("/fake/unexpected"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.detail").value("Ocorreu um erro inesperado. Tente novamente em alguns instantes."))
+                .andExpect(content().string(not(containsString("NullPointer"))));
+    }
+
+    record FakeRequest(@NotBlank(message = "O nome é obrigatório.") String nome) {
+    }
+
+    @RestController
+    static class FakeController {
+
+        @GetMapping("/fake/not-found")
+        void notFound() {
+            throw new ResourceNotFoundException("Medicamento não encontrado.");
+        }
+
+        @GetMapping("/fake/business")
+        void business() {
+            throw new BusinessRuleException("Este agendamento já foi concluído ou cancelado.");
+        }
+
+        @GetMapping("/fake/conflict")
+        void conflict() {
+            throw new ConflictException("Já existe uma conta com este e-mail.");
+        }
+
+        @GetMapping("/fake/bad-credentials")
+        void badCredentials() {
+            throw new BadCredentialsException("Bad credentials");
+        }
+
+        @PostMapping("/fake/validation")
+        void validation(@RequestBody @Valid FakeRequest request) {
+        }
+
+        @GetMapping("/fake/too-large")
+        void tooLarge() {
+            throw new MaxUploadSizeExceededException(1024);
+        }
+
+        @GetMapping("/fake/unsupported-file")
+        void unsupportedFile() {
+            throw new UnsupportedFileTypeException("Envie uma imagem JPG ou PNG.");
+        }
+
+        @GetMapping("/fake/unexpected")
+        void unexpected() {
+            throw new NullPointerException("NullPointer interno");
+        }
+    }
+}

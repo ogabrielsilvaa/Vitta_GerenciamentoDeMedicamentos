@@ -15,7 +15,7 @@ import com.vitta.vittaBackend.repository.AgendamentoRepository;
 import com.vitta.vittaBackend.repository.MedicamentoRepository;
 import com.vitta.vittaBackend.repository.TratamentoRepository;
 import com.vitta.vittaBackend.repository.UsuarioRepository;
-import jakarta.persistence.EntityNotFoundException;
+import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
@@ -88,7 +88,7 @@ public class TratamentoService {
         );
 
         if (medicamento == null) {
-            throw new EntityNotFoundException("Medicamento não encontrado ou não pertence a este usuário.");
+            throw new ResourceNotFoundException("Medicamento não encontrado.");
         }
 
         Usuario usuario = usuarioRepository.getReferenceById(usuarioId);
@@ -239,13 +239,13 @@ public class TratamentoService {
      * @param tratamentoId o ID do tratamento a ser validado.
      * @param usuarioId O ID do usuário que deve ser o proprietário.
      * @return A entidade {@link Tratamento} encontrada.
-     * @throws EntityNotFoundException se o tratamento não for encontrado ou não pertencer ao usuário.
+     * @throws ResourceNotFoundException se o tratamento não for encontrado ou não pertencer ao usuário.
      */
     private Tratamento validarTratamento(Integer tratamentoId, Integer usuarioId) {
         Tratamento tratamento = tratamentoRepository.listarTratamentoPorId(tratamentoId, usuarioId);
 
         if (tratamento == null) {
-            throw new EntityNotFoundException("Tratamento não encontrado com o ID: " + tratamentoId);
+            throw new ResourceNotFoundException("Tratamento não encontrado.");
         }
 
         return tratamento;

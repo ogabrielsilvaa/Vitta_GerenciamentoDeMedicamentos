@@ -20,7 +20,8 @@ import com.vitta.vittaBackend.repository.AgendamentoRepository;
 import com.vitta.vittaBackend.entity.Medicamento;
 import com.vitta.vittaBackend.repository.TratamentoRepository;
 import com.vitta.vittaBackend.repository.UsuarioRepository;
-import jakarta.persistence.EntityNotFoundException;
+import com.vitta.vittaBackend.exception.BusinessRuleException;
+import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -94,13 +95,13 @@ public class AgendamentoService {
      * @param tratamentoId O ID do tratamento a ser consultado.
      * @param usuarioId    O ID do usuário para verificação de permissão.
      * @return Lista com os detalhes dos agendamentos do tratamento, ou uma lista vazia se não houver nenhum.
-     * @throws EntityNotFoundException se o tratamento não existir ou não pertencer ao usuário.
+     * @throws ResourceNotFoundException se o tratamento não existir ou não pertencer ao usuário.
      */
     public List<AgendamentoDTOResponse> listarAgendamentosDoTratamento(Integer tratamentoId, Integer usuarioId) {
         boolean tratamentoValido = tratamentoRepository.existsByIdAndUsuarioId(tratamentoId, usuarioId);
 
         if (!tratamentoValido) {
-            throw new EntityNotFoundException("Tratamento não encontrado ou não pertence ao usuário.");
+            throw new ResourceNotFoundException("Tratamento não encontrado.");
         }
 
         List<Agendamento> agendamentosDoTratamento = agendamentoRepository.findAllByTratamentoIdAndUsuarioId(tratamentoId, usuarioId);
@@ -123,12 +124,12 @@ public class AgendamentoService {
 
         Tratamento tratamento = tratamentoRepository.listarTratamentoPorId(agendamentoDTORequest.getTratamentoId(), usuarioId);
         if (tratamento == null) {
-            throw new EntityNotFoundException("Tratamento não encontrado ou não pertence a este usuário.");
+            throw new ResourceNotFoundException("Tratamento não encontrado.");
         }
         // fazer as verificações de regra de negócio para garantir
         // que não crie agendamentos associados a tratamentos inválidos
         if (tratamento.getStatus() != TratamentoStatus.ATIVO) {
-            throw new IllegalArgumentException("Não é possível criar agendamento para um tratamento inativo.");
+            throw new BusinessRuleException("Não é possível criar um agendamento para um tratamento que não está ativo.");
         }
         LocalDate dataInicioTratamento = tratamento.getDataDeInicio();
         LocalDate dataTerminoTratamento = tratamento.getDataDeTermino();
@@ -138,17 +139,17 @@ public class AgendamentoService {
         LocalDateTime inicioTratamento = dataInicioTratamento.atStartOfDay();
 
         if (agendamentoDTORequest.getHorarioDoAgendamento().isBefore(inicioTratamento)) {
-            throw new IllegalArgumentException("A data do agendamento não pode ser anterior à data de início do tratamento.");
+            throw new BusinessRuleException("A data do agendamento não pode ser antes do início do tratamento.");
         }
         if (dataTerminoTratamento != null) {
             LocalDateTime fimTratamento = dataTerminoTratamento.atTime(LocalTime.MAX);
             if (agendamentoDTORequest.getHorarioDoAgendamento().isAfter(fimTratamento)) {
-                throw new IllegalArgumentException("A data do agendamento não pode ser posterior à data de término do tratamento.");
+                throw new BusinessRuleException("A data do agendamento não pode ser depois do fim do tratamento.");
             }
         }
 
         if (tratamento == null) {
-            throw new EntityNotFoundException("Tratamento não encontrado ou não pertence a este usuário.");
+            throw new ResourceNotFoundException("Tratamento não encontrado.");
         }
 
         Agendamento agendamento = new Agendamento();
@@ -217,12 +218,12 @@ public class AgendamentoService {
      * @param agendamentoId O ID do agendamento a ser validado e buscado.
      * @param usuarioId O ID do usuário que deve ser o proprietário do agendamento.
      * @return A entidade {@link Agendamento} encontrada, caso seja válida e pertença ao usuário.
-     * @throws RuntimeException se o agendamento não for encontrado ou não pertencer ao usuário especificado.
+     * @throws ResourceNotFoundException se o agendamento não for encontrado ou não pertencer ao usuário especificado.
      */
     public Agendamento validarAgendamento(Integer agendamentoId, Integer usuarioId) {
         Agendamento agendamento = agendamentoRepository.listarAgendamentoPorId(agendamentoId, usuarioId);
         if (agendamento == null) {
-            throw new RuntimeException("Agendamento não encontrado ou inativo.");
+            throw new ResourceNotFoundException("Agendamento não encontrado.");
         }
         return agendamento;
     }
@@ -416,8 +417,8 @@ public class AgendamentoService {
      * @param registroDoUso DTO contendo os dados da conclusão.
      * @param usuarioId     O ID do usuário autenticado que está realizando a operação.
      * @return Um {@link MedicamentoHistoricoDTOResponse} representando o novo registro de histórico que foi criado.
-     * @throws EntityNotFoundException se o agendamento com o ID fornecido não for encontrado.
-     * @throws IllegalStateException se o agendamento já foi concluído ou cancelado (não está com status PENDENTE).
+     * @throws ResourceNotFoundException se o agendamento com o ID fornecido não for encontrado.
+     * @throws BusinessRuleException se o agendamento já foi concluído ou cancelado (não está com status PENDENTE).
      */
     @Transactional
     public MedicamentoHistoricoDTOResponse concluirAgendamento(Integer agendamentoId, RegistrarUsoDTORequest registroDoUso, Integer usuarioId) {
@@ -425,14 +426,14 @@ public class AgendamentoService {
         Usuario usuario = usuarioRepository.getReferenceById(usuarioId);
 
         Agendamento agendamento = agendamentoRepository.findById(agendamentoId)
-                .orElseThrow(() -> new EntityNotFoundException("Agendamento não encontrado..."));
+                .orElseThrow(() -> new ResourceNotFoundException("Agendamento não encontrado."));
 
         if (!agendamento.getTratamento().getUsuario().getId().equals(usuarioId)) {
-            throw new EntityNotFoundException("Agendamento não encontrado ou não pertence a este usuário.");
+            throw new ResourceNotFoundException("Agendamento não encontrado.");
         }
 
         if (agendamento.getStatus() != AgendamentoStatus.PENDENTE) {
-            throw new IllegalStateException("Este agendamento já foi concluído ou cancelado.");
+            throw new BusinessRuleException("Este agendamento já foi concluído ou cancelado.");
         }
 
         MedicamentoHistorico novoHistorico = new MedicamentoHistorico();

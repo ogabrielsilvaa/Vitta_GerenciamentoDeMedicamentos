@@ -13,7 +13,7 @@ import com.vitta.vittaBackend.entity.Usuario;
 import com.vitta.vittaBackend.repository.AgendamentoRepository;
 import com.vitta.vittaBackend.repository.MedicamentoHistoricoRepository;
 import com.vitta.vittaBackend.repository.UsuarioRepository;
-import jakarta.persistence.EntityNotFoundException;
+import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
@@ -83,7 +83,7 @@ public class MedicamentoHistoricoService {
                 usuarioId
         );
         if (agendamento == null) {
-            throw new EntityNotFoundException("Agendamento não encontrado ou não pertence a este usuário.");
+            throw new ResourceNotFoundException("Agendamento não encontrado.");
         }
 
         Usuario usuario = usuarioRepository.getReferenceById(usuarioId);
@@ -145,12 +145,12 @@ public class MedicamentoHistoricoService {
      * @param medicamentoHistoricoId O ID do registro de histórico a ser validado e buscado.
      * @param usuarioId O ID do usuário que deve ser o proprietário do histórico.
      * @return A entidade {@link MedicamentoHistorico} encontrada, caso seja válida e pertença ao usuário.
-     * @throws RuntimeException se o registro de histórico não for encontrado ou não pertencer ao usuário.
+     * @throws ResourceNotFoundException se o registro de histórico não for encontrado ou não pertencer ao usuário.
      */
     private MedicamentoHistorico validarMedicamentoHistorico(Integer medicamentoHistoricoId, Integer usuarioId) {
         MedicamentoHistorico medicamentoHistorico = medicamentoHistoricoRepository.listarMedicamentoHistoricoPorId(medicamentoHistoricoId, usuarioId);
         if (medicamentoHistorico == null) {
-            throw new RuntimeException("Histórico do medicamento não encontrado ou inativo.");
+            throw new ResourceNotFoundException("Registro de uso do medicamento não encontrado.");
         }
         return medicamentoHistorico;
     }
@@ -169,7 +169,7 @@ public class MedicamentoHistoricoService {
      *
      * @param usuarioId O ID do usuário solicitante do relatório.
      * @return Um array de bytes ({@code byte[]}) representando o arquivo PDF gerado, pronto para download ou envio.
-     * @throws RuntimeException Se ocorrer qualquer erro durante a manipulação do documento ou escrita do PDF (ex: erro de I/O).
+     * @throws IllegalStateException Se ocorrer qualquer erro durante a manipulação do documento ou escrita do PDF (ex: erro de I/O).
      */
     public byte[] gerarRelatorioPdf(Integer usuarioId) {
         LocalDate hoje = LocalDate.now();
@@ -241,7 +241,7 @@ public class MedicamentoHistoricoService {
             return out.toByteArray();
 
         } catch (Exception e) {
-            throw new RuntimeException("Erro ao gerar PDF: " + e.getMessage());
+            throw new IllegalStateException("Erro ao gerar o relatório em PDF.", e);
         }
     }
 

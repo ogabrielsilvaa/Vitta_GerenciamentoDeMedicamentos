@@ -8,7 +8,7 @@ import com.vitta.vittaBackend.entity.Usuario;
 import com.vitta.vittaBackend.enums.medicamento.TipoUnidadeDeMedida;
 import com.vitta.vittaBackend.repository.MedicamentoRepository;
 import com.vitta.vittaBackend.repository.UsuarioRepository;
-import jakarta.persistence.EntityNotFoundException;
+import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -147,12 +147,12 @@ public class MedicamentoService {
      * @param medicamentoId O ID do medicamento a ser validado.
      * @param usuarioId O ID do usuário autenticado.
      * @return A entidade {@link Medicamento} encontrada.
-     * @throws EntityNotFoundException se o medicamento não for encontrado ou não pertencer ao usuário.
+     * @throws ResourceNotFoundException se o medicamento não for encontrado ou não pertencer ao usuário.
      */
     private Medicamento validarMedicamento(Integer medicamentoId, Integer usuarioId) {
         Medicamento medicamento = medicamentoRepository.listarMedicamentoPorId(medicamentoId, usuarioId);
         if (medicamento == null) {
-            throw new EntityNotFoundException("Medicamento não encontrado com o ID: " + medicamentoId);
+            throw new ResourceNotFoundException("Medicamento não encontrado.");
         }
         return medicamento;
     }

@@ -13,7 +13,8 @@ import com.vitta.vittaBackend.repository.UsuarioRepository;
 import com.vitta.vittaBackend.repository.security.RoleRepository;
 import com.vitta.vittaBackend.security.UserDetailsImpl;
 import com.vitta.vittaBackend.service.security.JwtTokenService;
-import jakarta.persistence.EntityNotFoundException;
+import com.vitta.vittaBackend.exception.ConflictException;
+import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -113,7 +114,7 @@ class UsuarioServiceTest {
     void deveFalharBuscarPerfilInexistente() {
         when(usuarioRepository.listarUsuarioPorId(99)).thenReturn(null);
 
-        assertThrows(EntityNotFoundException.class, () -> {
+        assertThrows(ResourceNotFoundException.class, () -> {
             usuarioService.buscarMeuPerfil(99);
         });
     }
@@ -199,7 +200,7 @@ class UsuarioServiceTest {
 
         when(usuarioRepository.findByEmail("joao@email.com")).thenReturn(Optional.of(usuarioMock));
 
-        assertThrows(RuntimeException.class, () -> {
+        assertThrows(ConflictException.class, () -> {
             usuarioService.criarUsuario(request);
         });
 
@@ -217,7 +218,7 @@ class UsuarioServiceTest {
 
         when(usuarioRepository.findByEmail("joao@email.com")).thenReturn(Optional.of(usuarioMock));
 
-        assertThrows(RuntimeException.class, () -> {
+        assertThrows(ConflictException.class, () -> {
             usuarioService.criarUsuario(request);
         });
 

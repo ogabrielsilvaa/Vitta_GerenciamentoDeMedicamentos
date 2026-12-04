@@ -9,7 +9,7 @@ import com.vitta.vittaBackend.enums.GeralStatus;
 import com.vitta.vittaBackend.enums.medicamento.TipoUnidadeDeMedida;
 import com.vitta.vittaBackend.repository.MedicamentoRepository;
 import com.vitta.vittaBackend.repository.UsuarioRepository;
-import jakarta.persistence.EntityNotFoundException;
+import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -143,7 +143,7 @@ class MedicamentoServiceTest {
     void deveFalharAoBuscarMedicamentoInexistente() {
         when(medicamentoRepository.listarMedicamentoPorId(99, 1)).thenReturn(null);
 
-        assertThrows(EntityNotFoundException.class, () -> {
+        assertThrows(ResourceNotFoundException.class, () -> {
             medicamentoService.listarMedicamentoPorId(99, 1);
         });
     }
@@ -201,7 +201,7 @@ class MedicamentoServiceTest {
     void deveFalharAoDeletarMedicamentoInexistente() {
         when(medicamentoRepository.listarMedicamentoPorId(99, 1)).thenReturn(null);
 
-        assertThrows(EntityNotFoundException.class, () -> {
+        assertThrows(ResourceNotFoundException.class, () -> {
             medicamentoService.deletarLogico(99, 1);
         });
 
