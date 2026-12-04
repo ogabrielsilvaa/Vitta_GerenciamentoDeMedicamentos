@@ -59,6 +59,9 @@ Este projeto utiliza **Variáveis de Ambiente** para armazenar informações sen
 * `DB_USER`: O nome de usuário do banco. No ambiente local, também cria o usuário do container PostgreSQL.
 * `DB_PASSWORD`: A senha do banco de dados. No ambiente local, também define a senha do container.
 * `JWT_SECRET`: Uma chave secreta longa e aleatória para a assinatura dos tokens JWT.
+* `CLOUDINARY_URL`: Credenciais do Cloudinary, onde ficam as fotos de usuários e medicamentos. Copie a variável de ambiente pronta em *Settings > API Keys* no Console do Cloudinary.
+    * *Formato:* `cloudinary://<api_key>:<api_secret>@<cloud_name>`
+    * Com ela definida, `mvnw test` também roda um teste de integração que envia e apaga uma imagem na pasta `vitta/test` da conta.
 
 ## 📚 Documentação da API
 
