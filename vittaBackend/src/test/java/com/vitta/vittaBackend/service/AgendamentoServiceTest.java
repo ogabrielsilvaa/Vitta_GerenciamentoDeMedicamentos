@@ -13,7 +13,8 @@ import com.vitta.vittaBackend.enums.tratamento.TratamentoStatus;
 import com.vitta.vittaBackend.repository.AgendamentoRepository;
 import com.vitta.vittaBackend.repository.TratamentoRepository;
 import com.vitta.vittaBackend.repository.UsuarioRepository;
-import jakarta.persistence.EntityNotFoundException;
+import com.vitta.vittaBackend.exception.BusinessRuleException;
+import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -129,7 +130,7 @@ class AgendamentoServiceTest {
         when(usuarioRepository.getReferenceById(1)).thenReturn(usuarioMock);
         when(tratamentoRepository.listarTratamentoPorId(100, 1)).thenReturn(tratamentoMock);
 
-        assertThrows(IllegalArgumentException.class, () -> {
+        assertThrows(BusinessRuleException.class, () -> {
             agendamentoService.criarAgendamento(request, 1);
         });
     }
@@ -147,7 +148,7 @@ class AgendamentoServiceTest {
         when(usuarioRepository.getReferenceById(1)).thenReturn(usuarioMock);
         when(tratamentoRepository.listarTratamentoPorId(200, 1)).thenReturn(null);
 
-        assertThrows(EntityNotFoundException.class, () -> {
+        assertThrows(ResourceNotFoundException.class, () -> {
             agendamentoService.criarAgendamento(request, 1);
         });
 
@@ -208,7 +209,7 @@ class AgendamentoServiceTest {
         when(usuarioRepository.getReferenceById(1)).thenReturn(usuarioMock);
         when(agendamentoRepository.findById(500)).thenReturn(Optional.of(agendamentoMock));
 
-        assertThrows(IllegalStateException.class, () -> {
+        assertThrows(BusinessRuleException.class, () -> {
             agendamentoService.concluirAgendamento(500, registro, 1);
         });
     }

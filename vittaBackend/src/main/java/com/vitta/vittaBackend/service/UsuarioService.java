@@ -13,7 +13,8 @@ import com.vitta.vittaBackend.repository.UsuarioRepository;
 import com.vitta.vittaBackend.repository.security.RoleRepository;
 import com.vitta.vittaBackend.security.UserDetailsImpl;
 import com.vitta.vittaBackend.service.security.JwtTokenService;
-import jakarta.persistence.EntityNotFoundException;
+import com.vitta.vittaBackend.exception.ConflictException;
+import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -65,7 +66,7 @@ public class UsuarioService {
      *
      * @param usuarioId O ID único do usuário a ser buscado.
      * @return um {@link UsuarioAgendamentosDTOResponse} contendo a lista de agendamentos do usuário.
-     * @throws RuntimeException se o usuário com o ID fornecido não for encontrado.
+     * @throws ResourceNotFoundException se o usuário com o ID fornecido não for encontrado.
      */
     public UsuarioAgendamentosDTOResponse buscarMeusAgendamentos(Integer usuarioId) {
         Usuario usuario = validarUsuario(usuarioId);
@@ -77,7 +78,7 @@ public class UsuarioService {
      *
      * @param usuarioId O ID único do usuário a ser buscado.
      * @return um {@link UsuarioHistoricoDTOResponse} contendo o histórico de medicamentos do usuário.
-     * @throws RuntimeException se o usuário com o ID fornecido não for encontrado.
+     * @throws ResourceNotFoundException se o usuário com o ID fornecido não for encontrado.
      */
     public UsuarioHistoricoDTOResponse buscarMeusHistoricos(Integer usuarioId) {
         Usuario usuario = validarUsuario(usuarioId);
@@ -89,7 +90,7 @@ public class UsuarioService {
      *
      * @param usuarioId O ID único do usuário a ser buscado.
      * @return um {@link UsuarioMedicamentosDTOResponse} contendo a lista de medicamentos do usuário.
-     * @throws RuntimeException se o usuário com o ID fornecido não for encontrado.
+     * @throws ResourceNotFoundException se o usuário com o ID fornecido não for encontrado.
      */
     public UsuarioMedicamentosDTOResponse buscarMeusMedicamentos(Integer usuarioId) {
         Usuario usuario = validarUsuario(usuarioId);
@@ -101,7 +102,7 @@ public class UsuarioService {
      *
      * @param usuarioId O ID único do usuário a ser buscado.
      * @return um {@link UsuarioTratamentosDTOResponse} contendo a lista de tratamentos do usuário.
-     * @throws RuntimeException se o usuário com o ID fornecido não for encontrado.
+     * @throws ResourceNotFoundException se o usuário com o ID fornecido não for encontrado.
      */
     public UsuarioTratamentosDTOResponse buscarMeusTratamentos(Integer usuarioId) {
         Usuario usuario = validarUsuario(usuarioId);
@@ -113,14 +114,14 @@ public class UsuarioService {
      * Este método faz parte do fluxo de segurança e registro.
      *
      * @param usuarioDTORequest DTO contendo os dados (nome, telefone, email, senha) do novo usuário.
-     * @throws RuntimeException se já existir um usuário cadastrado com o mesmo e-mail,
-     * ou se a role padrão 'ROLE_CUSTOMER' não for encontrada no sistema.
+     * @throws ConflictException se já existir um usuário cadastrado com o mesmo e-mail.
+     * @throws IllegalStateException se a role padrão 'ROLE_CUSTOMER' não for encontrada no sistema.
      */
     public void criarUsuario(UsuarioDTORequest usuarioDTORequest) {
         String email = normalizarEmail(usuarioDTORequest.getEmail());
 
         if (usuarioRepository.findByEmail(email).isPresent()) {
-            throw new RuntimeException("Usuário com este email já existe");
+            throw new ConflictException("Já existe uma conta com este e-mail.");
         }
 
         Usuario novoUsuario = new Usuario();
@@ -132,7 +133,7 @@ public class UsuarioService {
 
         /// já define o novo usuario que será criado com a role customer, sem precisar passar no request
         Role rolePadrao = roleRepository.findByName(RoleName.ROLE_CUSTOMER)
-                .orElseThrow(() -> new RuntimeException("Erro crítico: A role padrão 'ROLE_CUSTOMER' não foi encontrada no banco."));
+                .orElseThrow(() -> new IllegalStateException("A role padrão 'ROLE_CUSTOMER' não foi encontrada no banco."));
 
         novoUsuario.setRoles(Collections.singletonList(rolePadrao));
 
@@ -146,7 +147,7 @@ public class UsuarioService {
      * @param usuarioLoginDTO DTO contendo o e-mail e a senha para autenticação.
      * @return um {@link RecoveryJwtTokenDto} contendo o token JWT gerado para o usuário autenticado.
      * @throws org.springframework.security.core.AuthenticationException se as credenciais forem inválidas.
-     * @throws RuntimeException se o usuário com o e-mail fornecido não for encontrado após a autenticação.
+     * @throws IllegalStateException se o usuário com o e-mail fornecido não for encontrado após a autenticação.
      */
     public RecoveryJwtTokenDto autenticarUsuario(UsuarioLoginDto usuarioLoginDTO) {
         String email = normalizarEmail(usuarioLoginDTO.email());
@@ -158,7 +159,7 @@ public class UsuarioService {
 
         // Busca usuário no banco
         Usuario usuario = usuarioRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+                .orElseThrow(() -> new IllegalStateException("Usuário autenticado não encontrado no banco."));
 
         // Gera token JWT
         String token = jwtTokenService.generateToken(new UserDetailsImpl(usuario));
@@ -218,7 +219,7 @@ public class UsuarioService {
     private Usuario validarUsuario(Integer usuarioId) {
         Usuario usuario = usuarioRepository.listarUsuarioPorId(usuarioId);
         if (usuario == null) {
-            throw new EntityNotFoundException("Usuário não encontrado com o ID: " + usuarioId);
+            throw new ResourceNotFoundException("Usuário não encontrado.");
         }
         return usuario;
     }

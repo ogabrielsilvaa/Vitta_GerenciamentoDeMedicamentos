@@ -8,7 +8,7 @@ import com.vitta.vittaBackend.enums.GeralStatus;
 import com.vitta.vittaBackend.repository.AgendamentoRepository;
 import com.vitta.vittaBackend.repository.MedicamentoHistoricoRepository;
 import com.vitta.vittaBackend.repository.UsuarioRepository;
-import jakarta.persistence.EntityNotFoundException;
+import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -139,7 +139,7 @@ class MedicamentoHistoricoServiceTest {
     void deveFalharAoBuscarHistoricoInexistente() {
         when(medicamentoHistoricoRepository.listarMedicamentoHistoricoPorId(999, 1)).thenReturn(null);
 
-        assertThrows(RuntimeException.class, () -> {
+        assertThrows(ResourceNotFoundException.class, () -> {
             medicamentoHistoricoService.listarMedicamentoHistoricoPorId(999, 1);
         });
     }
@@ -180,7 +180,7 @@ class MedicamentoHistoricoServiceTest {
 
         when(agendamentoRepository.listarAgendamentoPorId(999, 1)).thenReturn(null);
 
-        assertThrows(EntityNotFoundException.class, () -> {
+        assertThrows(ResourceNotFoundException.class, () -> {
             medicamentoHistoricoService.cadastrarMedicamentoHistorico(request, 1);
         });
     }

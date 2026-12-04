@@ -15,7 +15,7 @@ import com.vitta.vittaBackend.repository.AgendamentoRepository;
 import com.vitta.vittaBackend.repository.MedicamentoRepository;
 import com.vitta.vittaBackend.repository.TratamentoRepository;
 import com.vitta.vittaBackend.repository.UsuarioRepository;
-import jakarta.persistence.EntityNotFoundException;
+import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -142,7 +142,7 @@ class TratamentoServiceTest {
     void deveFalharBuscaTratamentoInexistente() {
         when(tratamentoRepository.listarTratamentoPorId(99, 1)).thenReturn(null);
 
-        assertThrows(EntityNotFoundException.class, () -> {
+        assertThrows(ResourceNotFoundException.class, () -> {
             tratamentoService.listarTratamentoPorId(99, 1);
         });
     }
@@ -179,7 +179,7 @@ class TratamentoServiceTest {
     void deveFalharCadastroSemMedicamento() {
         when(medicamentoRepository.listarMedicamentoPorId(10, 1)).thenReturn(null);
 
-        assertThrows(EntityNotFoundException.class, () -> {
+        assertThrows(ResourceNotFoundException.class, () -> {
             tratamentoService.cadastrarTratamento(tratamentoDTORequest, 1);
         });
     }
