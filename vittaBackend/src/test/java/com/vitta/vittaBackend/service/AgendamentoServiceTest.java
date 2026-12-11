@@ -6,12 +6,11 @@ import com.vitta.vittaBackend.dto.request.medicamentoHistorico.RegistrarUsoDTORe
 import com.vitta.vittaBackend.dto.response.agendamento.AgendamentoDTOResponse;
 import com.vitta.vittaBackend.dto.response.medicamentoHistorico.MedicamentoHistoricoDTOResponse;
 import com.vitta.vittaBackend.entity.*;
-import com.vitta.vittaBackend.enums.TipoFrequencia;
 import com.vitta.vittaBackend.enums.agendamento.AgendamentoStatus;
-import com.vitta.vittaBackend.enums.agendamento.TipoDeAlerta;
-import com.vitta.vittaBackend.enums.tratamento.TratamentoStatus;
+import com.vitta.vittaBackend.enums.AlertType;
+import com.vitta.vittaBackend.enums.treatment.TreatmentStatus;
 import com.vitta.vittaBackend.repository.AgendamentoRepository;
-import com.vitta.vittaBackend.repository.TratamentoRepository;
+import com.vitta.vittaBackend.repository.TreatmentRepository;
 import com.vitta.vittaBackend.repository.UserRepository;
 import com.vitta.vittaBackend.exception.BusinessRuleException;
 import com.vitta.vittaBackend.exception.ResourceNotFoundException;
@@ -26,7 +25,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -51,10 +49,10 @@ class AgendamentoServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private TratamentoRepository tratamentoRepository;
+    private TreatmentRepository treatmentRepository;
 
     @Mock
-    private TratamentoService tratamentoService;
+    private TreatmentService treatmentService;
 
     @Mock
     private MedicationService medicationService;
@@ -63,7 +61,7 @@ class AgendamentoServiceTest {
     private AgendamentoService agendamentoService;
 
     private User userMock;
-    private Tratamento tratamentoMock;
+    private Treatment treatmentMock;
     private Agendamento agendamentoMock;
     private Medication medicationMock;
 
@@ -81,21 +79,21 @@ class AgendamentoServiceTest {
         medicationMock.setId(10);
         medicationMock.setName("Dipirona");
 
-        tratamentoMock = new Tratamento();
-        tratamentoMock.setId(100);
-        tratamentoMock.setUser(userMock);
-        tratamentoMock.setMedication(medicationMock);
-        tratamentoMock.setStatus(TratamentoStatus.ATIVO);
-        tratamentoMock.setDataDeInicio(LocalDate.now());
-        tratamentoMock.setDataDeTermino(LocalDate.now().plusDays(5));
+        treatmentMock = new Treatment();
+        treatmentMock.setId(100);
+        treatmentMock.setUser(userMock);
+        treatmentMock.setMedication(medicationMock);
+        treatmentMock.setStatus(TreatmentStatus.ACTIVE);
+        treatmentMock.setStartDate(LocalDate.now());
+        treatmentMock.setEndDate(LocalDate.now().plusDays(5));
 
         agendamentoMock = new Agendamento();
         agendamentoMock.setId(500);
         agendamentoMock.setHorarioDoAgendamento(LocalDateTime.now().plusHours(2));
         agendamentoMock.setStatus(AgendamentoStatus.PENDENTE);
-        agendamentoMock.setTipoDeAlerta(TipoDeAlerta.NOTIFICACAO_PUSH);
+        agendamentoMock.setTipoDeAlerta(AlertType.PUSH_NOTIFICATION);
         agendamentoMock.setUser(userMock);
-        agendamentoMock.setTratamento(tratamentoMock);
+        agendamentoMock.setTreatment(treatmentMock);
     }
 
     /**
@@ -106,12 +104,12 @@ class AgendamentoServiceTest {
     @DisplayName("Deve criar agendamento com sucesso dentro do prazo do tratamento")
     void deveCriarAgendamento() {
         AgendamentoDTORequest request = new AgendamentoDTORequest();
-        request.setTratamentoId(100);
+        request.setTreatmentId(100);
         request.setHorarioDoAgendamento(LocalDateTime.now().plusDays(1).withHour(10));
-        request.setTipoDeAlerta(1);
+        request.setTipoDeAlerta(AlertType.ALARM);
 
         when(userRepository.getReferenceById(1)).thenReturn(userMock);
-        when(tratamentoRepository.listarTratamentoPorId(100, 1)).thenReturn(tratamentoMock);
+        when(treatmentRepository.findByIdAndUserIdAndStatusIn(eq(100), eq(1), any())).thenReturn(Optional.of(treatmentMock));
         when(agendamentoRepository.save(any(Agendamento.class))).thenReturn(agendamentoMock);
 
         AgendamentoDTOResponse response = agendamentoService.criarAgendamento(request, 1);
@@ -127,11 +125,11 @@ class AgendamentoServiceTest {
     @DisplayName("Deve lançar erro ao criar agendamento após o término do tratamento")
     void deveFalharAgendamentoForaDaData() {
         AgendamentoDTORequest request = new AgendamentoDTORequest();
-        request.setTratamentoId(100);
+        request.setTreatmentId(100);
         request.setHorarioDoAgendamento(LocalDateTime.now().plusDays(20));
 
         when(userRepository.getReferenceById(1)).thenReturn(userMock);
-        when(tratamentoRepository.listarTratamentoPorId(100, 1)).thenReturn(tratamentoMock);
+        when(treatmentRepository.findByIdAndUserIdAndStatusIn(eq(100), eq(1), any())).thenReturn(Optional.of(treatmentMock));
 
         assertThrows(BusinessRuleException.class, () -> {
             agendamentoService.criarAgendamento(request, 1);
@@ -145,11 +143,11 @@ class AgendamentoServiceTest {
     @DisplayName("Deve falhar ao criar agendamento em tratamento de outro usuário")
     void deveFalharAgendamentoEmTratamentoDeOutroUser() {
         AgendamentoDTORequest request = new AgendamentoDTORequest();
-        request.setTratamentoId(200);
+        request.setTreatmentId(200);
         request.setHorarioDoAgendamento(LocalDateTime.now().plusDays(1));
 
         when(userRepository.getReferenceById(1)).thenReturn(userMock);
-        when(tratamentoRepository.listarTratamentoPorId(200, 1)).thenReturn(null);
+        when(treatmentRepository.findByIdAndUserIdAndStatusIn(eq(200), eq(1), any())).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> {
             agendamentoService.criarAgendamento(request, 1);
@@ -197,7 +195,7 @@ class AgendamentoServiceTest {
         assertEquals(AgendamentoStatus.TOMADO, agendamentoMock.getStatus());
         assertNotNull(agendamentoMock.getMedicamentoHistorico());
 
-        verify(tratamentoService, times(1)).verificarEConcluirTratamento(100, 1);
+        verify(treatmentService, times(1)).completeIfNoUpcomingDoses(treatmentMock);
     }
 
     /**
@@ -215,50 +213,6 @@ class AgendamentoServiceTest {
         assertThrows(BusinessRuleException.class, () -> {
             agendamentoService.concluirAgendamento(500, registro, 1);
         });
-    }
-
-    /**
-     * Testa a lógica de geração de agendamentos baseada em INTERVALO DE HORAS.
-     * Ex: A cada 8 horas, durante 1 dia.
-     */
-    @Test
-    @DisplayName("Deve gerar agendamentos por intervalo de horas")
-    void deveGerarAgendamentosPorIntervalo() {
-        Tratamento t = new Tratamento();
-        t.setId(200);
-        t.setDataDeInicio(LocalDate.of(2025, 1, 1));
-        t.setDataDeTermino(LocalDate.of(2025, 1, 1));
-        t.setTipoDeFrequencia(TipoFrequencia.INTERVALO_HORAS);
-        t.setIntervaloEmHoras(8);
-        t.setUser(userMock);
-
-        List<Agendamento> gerados = agendamentoService.gerarAgendamentosParaTratamento(t, TipoDeAlerta.NOTIFICACAO_PUSH);
-
-        assertEquals(2, gerados.size());
-        assertEquals(LocalDateTime.of(2025, 1, 1, 8, 0), gerados.get(0).getHorarioDoAgendamento());
-        assertEquals(LocalDateTime.of(2025, 1, 1, 16, 0), gerados.get(1).getHorarioDoAgendamento());
-    }
-
-    /**
-     * Testa a lógica de geração de agendamentos baseada em HORÁRIOS ESPECÍFICOS.
-     * Ex: Todo dia às 09:00 e 21:00.
-     */
-    @Test
-    @DisplayName("Deve gerar agendamentos por horários específicos")
-    void deveGerarAgendamentosPorHorarioEspecifico() {
-        Tratamento t = new Tratamento();
-        t.setId(300);
-        t.setDataDeInicio(LocalDate.of(2025, 1, 1));
-        t.setDataDeTermino(LocalDate.of(2025, 1, 2));
-        t.setTipoDeFrequencia(TipoFrequencia.HORARIOS_ESPECIFICOS);
-        t.setHorariosEspecificos("09:00, 21:00");
-        t.setUser(userMock);
-
-        List<Agendamento> gerados = agendamentoService.gerarAgendamentosParaTratamento(t, TipoDeAlerta.NOTIFICACAO_PUSH);
-
-        assertEquals(4, gerados.size());
-        assertEquals(LocalTime.of(9, 0), gerados.get(0).getHorarioDoAgendamento().toLocalTime());
-        assertEquals(LocalTime.of(21, 0), gerados.get(1).getHorarioDoAgendamento().toLocalTime());
     }
 
     /**

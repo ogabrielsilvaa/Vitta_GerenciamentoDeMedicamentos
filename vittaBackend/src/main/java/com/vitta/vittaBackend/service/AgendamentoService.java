@@ -9,27 +9,21 @@ import com.vitta.vittaBackend.dto.response.agendamento.AgendamentoResumoDTORespo
 import com.vitta.vittaBackend.dto.response.medicamentoHistorico.MedicamentoHistoricoDTOResponse;
 import com.vitta.vittaBackend.entity.Agendamento;
 import com.vitta.vittaBackend.entity.MedicamentoHistorico;
-import com.vitta.vittaBackend.entity.Tratamento;
+import com.vitta.vittaBackend.entity.Treatment;
 import com.vitta.vittaBackend.entity.User;
-import com.vitta.vittaBackend.enums.TipoFrequencia;
 import com.vitta.vittaBackend.enums.agendamento.AgendamentoStatus;
-import com.vitta.vittaBackend.enums.agendamento.TipoDeAlerta;
-import com.vitta.vittaBackend.enums.tratamento.TratamentoStatus;
+import com.vitta.vittaBackend.enums.treatment.TreatmentStatus;
 import com.vitta.vittaBackend.repository.AgendamentoRepository;
-import com.vitta.vittaBackend.repository.TratamentoRepository;
+import com.vitta.vittaBackend.repository.TreatmentRepository;
 import com.vitta.vittaBackend.repository.UserRepository;
 import com.vitta.vittaBackend.exception.BusinessRuleException;
 import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import jakarta.transaction.Transactional;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -38,22 +32,21 @@ public class AgendamentoService {
 
     private final AgendamentoRepository agendamentoRepository;
     private final UserRepository userRepository;
-    private final TratamentoRepository tratamentoRepository;
-    private static final Logger logger = LoggerFactory.getLogger(AgendamentoService.class);
-    private final TratamentoService tratamentoService;
+    private final TreatmentRepository treatmentRepository;
+    private final TreatmentService treatmentService;
     private final MedicationService medicationService;
 
     public AgendamentoService(
             AgendamentoRepository agendamentoRepository,
             UserRepository userRepository,
-            TratamentoRepository tratamentoRepository,
-            @Lazy TratamentoService tratamentoService,
+            TreatmentRepository treatmentRepository,
+            TreatmentService treatmentService,
             MedicationService medicationService
     ) {
         this.agendamentoRepository = agendamentoRepository;
         this.userRepository = userRepository;
-        this.tratamentoRepository = tratamentoRepository;
-        this.tratamentoService = tratamentoService;
+        this.treatmentRepository = treatmentRepository;
+        this.treatmentService = treatmentService;
         this.medicationService = medicationService;
     }
 
@@ -93,19 +86,19 @@ public class AgendamentoService {
      * <p>
      * A consulta valida se o tratamento pertence ao usuário informado, garantindo a segurança dos dados.
      *
-     * @param tratamentoId O ID do tratamento a ser consultado.
+     * @param treatmentId O ID do tratamento a ser consultado.
      * @param userId    O ID do usuário para verificação de permissão.
      * @return Lista com os detalhes dos agendamentos do tratamento, ou uma lista vazia se não houver nenhum.
      * @throws ResourceNotFoundException se o tratamento não existir ou não pertencer ao usuário.
      */
-    public List<AgendamentoDTOResponse> listarAgendamentosDoTratamento(Integer tratamentoId, Integer userId) {
-        boolean tratamentoValido = tratamentoRepository.existsByIdAndUserId(tratamentoId, userId);
+    public List<AgendamentoDTOResponse> listarAgendamentosDoTratamento(Integer treatmentId, Integer userId) {
+        boolean tratamentoValido = treatmentRepository.existsByIdAndUserId(treatmentId, userId);
 
         if (!tratamentoValido) {
             throw new ResourceNotFoundException("Tratamento não encontrado.");
         }
 
-        List<Agendamento> agendamentosDoTratamento = agendamentoRepository.findAllByTratamentoIdAndUserId(tratamentoId, userId);
+        List<Agendamento> agendamentosDoTratamento = agendamentoRepository.findAllByTreatmentIdAndUserId(treatmentId, userId);
 
         return agendamentosDoTratamento.stream()
                 .map(agendamento -> new AgendamentoDTOResponse(agendamento, medicationService::toSummary))
@@ -123,17 +116,16 @@ public class AgendamentoService {
     public AgendamentoDTOResponse criarAgendamento(AgendamentoDTORequest agendamentoDTORequest, Integer userId) {
         User user = userRepository.getReferenceById(userId);
 
-        Tratamento tratamento = tratamentoRepository.listarTratamentoPorId(agendamentoDTORequest.getTratamentoId(), userId);
-        if (tratamento == null) {
-            throw new ResourceNotFoundException("Tratamento não encontrado.");
-        }
+        Treatment treatment = treatmentRepository.findByIdAndUserIdAndStatusIn(
+                        agendamentoDTORequest.getTreatmentId(), userId, List.of(TreatmentStatus.ACTIVE, TreatmentStatus.COMPLETED))
+                .orElseThrow(() -> new ResourceNotFoundException("Tratamento não encontrado."));
         // fazer as verificações de regra de negócio para garantir
         // que não crie agendamentos associados a tratamentos inválidos
-        if (tratamento.getStatus() != TratamentoStatus.ATIVO) {
+        if (treatment.getStatus() != TreatmentStatus.ACTIVE) {
             throw new BusinessRuleException("Não é possível criar um agendamento para um tratamento que não está ativo.");
         }
-        LocalDate dataInicioTratamento = tratamento.getDataDeInicio();
-        LocalDate dataTerminoTratamento = tratamento.getDataDeTermino();
+        LocalDate dataInicioTratamento = treatment.getStartDate();
+        LocalDate dataTerminoTratamento = treatment.getEndDate();
 
         // conversão para LocalDateTime para poder usar as
         // funções necessários para validar as condicionais
@@ -149,21 +141,15 @@ public class AgendamentoService {
             }
         }
 
-        if (tratamento == null) {
-            throw new ResourceNotFoundException("Tratamento não encontrado.");
-        }
-
         Agendamento agendamento = new Agendamento();
 
         agendamento.setHorarioDoAgendamento(agendamentoDTORequest.getHorarioDoAgendamento());
 
-        if (agendamentoDTORequest.getTipoDeAlerta() != null) {
-            agendamento.setTipoDeAlerta(
-                    TipoDeAlerta.fromCodigo(agendamentoDTORequest.getTipoDeAlerta())
-            );
-        }
+        agendamento.setTipoDeAlerta(agendamentoDTORequest.getTipoDeAlerta() != null
+                ? agendamentoDTORequest.getTipoDeAlerta()
+                : treatment.getAlertType());
 
-        agendamento.setTratamento(tratamento);
+        agendamento.setTreatment(treatment);
         agendamento.setUser(user);
 
         Agendamento agendamentoSalvo = agendamentoRepository.save(agendamento);
@@ -184,9 +170,7 @@ public class AgendamentoService {
             agendamentoBuscado.setHorarioDoAgendamento(agendamentoAtualizarDTORequest.getHorarioDoAgendamento());
 
             if (agendamentoAtualizarDTORequest.getTipoDeAlerta() != null) {
-                agendamentoBuscado.setTipoDeAlerta(
-                        TipoDeAlerta.fromCodigo(agendamentoAtualizarDTORequest.getTipoDeAlerta())
-                );
+                agendamentoBuscado.setTipoDeAlerta(agendamentoAtualizarDTORequest.getTipoDeAlerta());
             }
 
             // converte o Integer que vem do AtualizarDTORequest para o Enum AgendamentoStatus
@@ -230,183 +214,6 @@ public class AgendamentoService {
     }
 
     /**
-     * Lógica principal para gerar a lista completa de agendamentos com base nas regras de um tratamento.
-     * <p>
-     * Este método itera do primeiro ao último dia do tratamento e, para cada dia, calcula
-     * os horários das doses de acordo com o tipo de frequência definido (intervalo de horas
-     * ou horários específicos). Ele utiliza o método auxiliar {@link #criarAgendamento}
-     * para instanciar cada agendamento individual.
-     *
-     * @param tratamento A entidade {@link Tratamento} já salva, contendo as regras de agendamento.
-     * @return Uma lista de novas entidades {@link Agendamento}, prontas para serem salvas no banco de dados.
-     */
-    public List<Agendamento> gerarAgendamentosParaTratamento(Tratamento tratamento, TipoDeAlerta tipoDeAlerta) {
-        List<Agendamento> agendamentos = new ArrayList<>();
-
-        if (tratamento.getDataDeTermino() == null || tratamento.getDataDeTermino().isBefore(tratamento.getDataDeInicio())) {
-            logger.warn("Tratamento ID {} com datas inválidas. Data de início: {}, Data de término: {}",
-                    tratamento.getId(), tratamento.getDataDeInicio(), tratamento.getDataDeTermino());
-            return agendamentos;
-        }
-
-        LocalDateTime dataHoraTermino = tratamento.getDataDeTermino().atTime(LocalTime.MAX);
-
-
-        if (tratamento.getTipoDeFrequencia() == TipoFrequencia.INTERVALO_HORAS) {
-
-
-            Integer intervalo = tratamento.getIntervaloEmHoras();
-            if (intervalo == null || intervalo <= 0) {
-                logger.warn("Intervalo de horas inválido ({}) para o tratamento ID {}. Nenhum agendamento será gerado.",
-                        intervalo, tratamento.getId());
-                return agendamentos;
-            }
-
-            LocalDateTime proximoAgendamento = tratamento.getDataDeInicio().atTime(8,0);
-
-            while (!proximoAgendamento.isAfter(dataHoraTermino)) {
-                agendamentos.add(criarAgendamento(tratamento, proximoAgendamento, tipoDeAlerta));
-                proximoAgendamento = proximoAgendamento.plusHours(intervalo);
-            }
-
-        } else if (tratamento.getTipoDeFrequencia() == TipoFrequencia.HORARIOS_ESPECIFICOS) {
-
-
-            LocalDate dataCorrente = tratamento.getDataDeInicio();
-
-            while (!dataCorrente.isAfter(tratamento.getDataDeTermino())) {
-
-                if(tratamento.getHorariosEspecificos() == null || tratamento.getHorariosEspecificos().trim().isEmpty()) {
-                    logger.warn("TipoFrequencia é HORARIOS_ESPECIFICOS mas getHorariosEspecificos() está vazio para o tratamento ID {}.",
-                            tratamento.getId());
-                    break;
-                }
-
-                String[] horarios = tratamento.getHorariosEspecificos().split(",");
-                for (String horaStr : horarios) {
-                    try {
-                        LocalTime horario = LocalTime.parse(horaStr.trim());
-                        LocalDateTime dataHoraAgendamento = LocalDateTime.of(dataCorrente, horario);
-
-                        if (!dataHoraAgendamento.isAfter(dataHoraTermino)) {
-                            agendamentos.add(criarAgendamento(tratamento, dataHoraAgendamento, tipoDeAlerta));
-                        }
-                    } catch (Exception e) {
-                        logger.error("Erro ao parsear horário '{}' para o tratamento ID {}. Horário ignorado.",
-                                horaStr, tratamento.getId(), e);
-                    }
-                }
-                dataCorrente = dataCorrente.plusDays(1);
-            }
-        }
-
-        return agendamentos;
-    }
-
-    /**
-     * Gera agendamentos futuros com base nas regras de um tratamento,
-     * começando A PARTIR DE HOJE.
-     *
-     * @param tratamento A entidade {@link Tratamento} já salva, contendo as regras de agendamento.
-     * @return Uma lista de novas entidades {@link Agendamento}, prontas para serem salvas no banco de dados.
-     */
-    public List<Agendamento> gerarAgendamentosFuturos(Tratamento tratamento, TipoDeAlerta tipoDeAlerta) {
-        List<Agendamento> agendamentos = new ArrayList<>();
-
-        LocalDate dataInicioGeracao = LocalDate.now();
-        LocalDate dataTerminoTratamento = tratamento.getDataDeTermino();
-
-        if (dataTerminoTratamento == null || dataTerminoTratamento.isBefore(dataInicioGeracao)) {
-            logger.warn("Tratamento ID {} com data de término no passado ({}). Nenhum agendamento futuro será gerado.",
-                    tratamento.getId(), dataTerminoTratamento);
-            return agendamentos;
-        }
-
-        LocalDateTime dataHoraTermino = dataTerminoTratamento.atTime(LocalTime.MAX);
-
-        if (tratamento.getDataDeInicio().isAfter(dataInicioGeracao)) {
-            dataInicioGeracao = tratamento.getDataDeInicio();
-        }
-
-        if (tratamento.getTipoDeFrequencia() == TipoFrequencia.INTERVALO_HORAS) {
-
-            Integer intervalo = tratamento.getIntervaloEmHoras();
-            if (intervalo == null || intervalo <= 0) {
-                logger.warn("Intervalo de horas inválido ({}) para o tratamento ID {}. Nenhum agendamento será gerado.",
-                        intervalo, tratamento.getId());
-                return agendamentos;
-            }
-
-            LocalDateTime proximoAgendamento = dataInicioGeracao.atTime(8, 0);
-
-            if (tratamento.getDataDeInicio().isBefore(dataInicioGeracao)) {
-                LocalDateTime inicioOriginal = tratamento.getDataDeInicio().atTime(8, 0);
-                while (proximoAgendamento.isBefore(LocalDateTime.now())) {
-                    proximoAgendamento = proximoAgendamento.plusHours(intervalo);
-                }
-            }
-
-            while (!proximoAgendamento.isAfter(dataHoraTermino)) {
-                agendamentos.add(criarAgendamento(tratamento, proximoAgendamento, tipoDeAlerta));
-                proximoAgendamento = proximoAgendamento.plusHours(intervalo);
-            }
-
-        } else if (tratamento.getTipoDeFrequencia() == TipoFrequencia.HORARIOS_ESPECIFICOS) {
-
-            if(tratamento.getHorariosEspecificos() == null || tratamento.getHorariosEspecificos().trim().isEmpty()) {
-                logger.warn("TipoFrequencia é HORARIOS_ESPECIFICOS mas getHorariosEspecificos() está vazio para o tratamento ID {}.",
-                        tratamento.getId());
-                return agendamentos;
-            }
-
-            String[] horarios = tratamento.getHorariosEspecificos().split(",");
-
-            LocalDate dataCorrente = dataInicioGeracao;
-
-            while (!dataCorrente.isAfter(dataTerminoTratamento)) {
-
-                for (String horaStr: horarios) {
-                    try {
-                        LocalTime horario = LocalTime.parse(horaStr.trim());
-                        LocalDateTime dataHoraAgendamento = LocalDateTime.of(dataCorrente, horario);
-                        if (dataHoraAgendamento.isAfter(LocalDateTime.now()) && !dataHoraAgendamento.isAfter(dataHoraTermino)) {
-                            agendamentos.add(criarAgendamento(tratamento, dataHoraAgendamento, tipoDeAlerta));
-                        }
-                    } catch (Exception error) {
-                        logger.error("Erro ao parsear horário '{}' para o tratamento ID {}. Horário ignorado.",
-                                horaStr, tratamento.getId(), error);
-                    }
-                }
-
-                dataCorrente = dataCorrente.plusDays(1);
-            }
-        }
-
-        return agendamentos;
-    }
-
-    /**
-     * Método auxiliar (factory) para criar e configurar uma única instância da entidade {@link Agendamento}.
-     * <p>
-     * Centraliza a criação do objeto, definindo os valores padrão como o status inicial {@code PENDENTE}.
-     *
-     * @param tratamento O tratamento "pai" ao qual este agendamento pertence.
-     * @param dataHora   A data e hora exata em que este agendamento deve ocorrer.
-     * @return A nova entidade {@link Agendamento}, pronta para ser adicionada à lista de geração.
-     */
-    public Agendamento criarAgendamento(Tratamento tratamento, LocalDateTime dataHora, TipoDeAlerta tipoDeAlerta) {
-        Agendamento agendamento = new Agendamento();
-
-        agendamento.setTratamento(tratamento);
-        agendamento.setHorarioDoAgendamento(dataHora);
-        agendamento.setStatus(AgendamentoStatus.PENDENTE);
-        agendamento.setTipoDeAlerta(tipoDeAlerta);
-        agendamento.setUser(tratamento.getUser());
-
-        return agendamento;
-    }
-
-    /**
      * Conclui um agendamento de medicamento, alterando seu status para TOMADO e registrando o histórico do uso.
      * <p>
      * Este método orquestra a lógica de negócio para confirmar a toma de um medicamento. Ele primeiro valida
@@ -429,7 +236,7 @@ public class AgendamentoService {
         Agendamento agendamento = agendamentoRepository.findById(agendamentoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Agendamento não encontrado."));
 
-        if (!agendamento.getTratamento().getUser().getId().equals(userId)) {
+        if (!agendamento.getTreatment().getUser().getId().equals(userId)) {
             throw new ResourceNotFoundException("Agendamento não encontrado.");
         }
 
@@ -449,8 +256,7 @@ public class AgendamentoService {
 
         Agendamento agendamentoSalvo = agendamentoRepository.save(agendamento);
 
-        Integer tratamentoId = agendamento.getTratamento().getId();
-        tratamentoService.verificarEConcluirTratamento(tratamentoId, userId);
+        treatmentService.completeIfNoUpcomingDoses(agendamento.getTreatment());
 
         return converterHistoricoParaDTO(agendamentoSalvo.getMedicamentoHistorico());
     }
@@ -485,8 +291,8 @@ public class AgendamentoService {
             dto.setAgendamento(new AgendamentoResumoDTOResponse(historico.getAgendamento()));
         }
 
-        if (historico.getAgendamento() != null && historico.getAgendamento().getTratamento().getMedication() != null) {
-            dto.setMedication(medicationService.toSummary(historico.getAgendamento().getTratamento().getMedication()));
+        if (historico.getAgendamento() != null && historico.getAgendamento().getTreatment().getMedication() != null) {
+            dto.setMedication(medicationService.toSummary(historico.getAgendamento().getTreatment().getMedication()));
         }
 
         return dto;
@@ -499,9 +305,9 @@ public class AgendamentoService {
         agendaDoDiaDTOResponse.setHorario(agendamento.getHorarioDoAgendamento());
         agendaDoDiaDTOResponse.setStatusDoAgendamento(agendamento.getStatus());
 
-        agendaDoDiaDTOResponse.setNomeMedicamento(agendamento.getTratamento().getMedication().getName());
-        agendaDoDiaDTOResponse.setDosagem(agendamento.getTratamento().getDosagem());
-        agendaDoDiaDTOResponse.setInstrucoes(agendamento.getTratamento().getInstrucoes());
+        agendaDoDiaDTOResponse.setNomeMedicamento(agendamento.getTreatment().getMedication().getName());
+        agendaDoDiaDTOResponse.setDosagem(agendamento.getTreatment().getDosage());
+        agendaDoDiaDTOResponse.setInstrucoes(agendamento.getTreatment().getInstructions());
 
         if (agendamento.getMedicamentoHistorico() != null) {
             agendaDoDiaDTOResponse.setHistorico(new MedicamentoHistoricoDTOResponse(agendamento.getMedicamentoHistorico(), medicationService::toSummary));

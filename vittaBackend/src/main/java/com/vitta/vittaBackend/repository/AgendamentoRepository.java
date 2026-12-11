@@ -1,6 +1,7 @@
 package com.vitta.vittaBackend.repository;
 
 import com.vitta.vittaBackend.entity.Agendamento;
+import com.vitta.vittaBackend.enums.AlertType;
 import com.vitta.vittaBackend.enums.agendamento.AgendamentoStatus;
 import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,7 +12,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
+
 
 @Repository
 public interface AgendamentoRepository extends JpaRepository<Agendamento, Integer> {
@@ -28,7 +29,7 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Intege
      */
     @Query(
             "SELECT a FROM Agendamento a " +
-                    "JOIN FETCH a.tratamento t " +
+                    "JOIN FETCH a.treatment t " +
                     "WHERE a.user.id = :userId AND a.status > 0 " +
                     "AND (cast(:dataInicio as LocalDateTime) IS NULL OR a.horarioDoAgendamento >= :dataInicio) " +
                     "AND (cast(:dataFim as LocalDateTime) IS NULL OR a.horarioDoAgendamento < :dataFim) " +
@@ -63,44 +64,6 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Intege
     void apagarLogicoAgendamento(@Param("agendamentoId") Integer agendamentoId, @Param("userId") Integer userId);
 
     /**
-     * Encontra o primeiro agendamento associado a um ID de tratamento específico.
-     * "findFirst" - Limita o resultado ao primeiro encontrado (equivalente a "findTop").
-     * "ByTratamentoId" - Filtra pela propriedade 'id' da entidade relacionada 'tratamento'.
-     *
-     * @param tratamentoId o ID do tratamento a ser buscado.
-     * @param userId o ID do usuário proprietário.
-     * @return um Optional contendo o primeiro agendamento encontrado, ou um Optional vazio se nenhum for encontrado.
-     */
-    @Query("SELECT a FROM Agendamento a\n" +
-            "WHERE a.tratamento.id = :tratamentoId\n" +
-            "  AND a.user.id = :userId\n" +
-            "ORDER BY a.id ASC\n" +
-            "LIMIT 1")
-    Optional<Agendamento> obterPrimeiroAgendamentoDeTratamentoEspecifico(Integer tratamentoId, Integer userId);
-
-    /**
-     * Deleta todos os agendamentos de um tratamento que estão com status PENDENTE
-     * e cuja data/hora é futura em relação ao momento atual.
-     *
-     * @param tratamentoId O ID do tratamento.
-     * @param userId O ID do usuário proprietário dos agendamentos.
-     * @param status O status do agendamento.
-     * @param agora O momento atual, para garantir que apenas agendamentos futuros sejam apagados.
-     */
-    @Modifying
-    @Query("DELETE FROM Agendamento a\n" +
-            "WHERE a.tratamento.id = :tratamentoId\n" +
-            "  AND a.user.id = :userId\n" +
-            "  AND a.status = :status\n" +
-            "  AND a.horarioDoAgendamento > :agora")
-    void deletarAgendamentosFuturosPendentesDeTratamento(
-            @Param("tratamentoId") Integer tratamentoId,
-            @Param("userId") Integer userId,
-            @Param("status") AgendamentoStatus status,
-            @Param("agora") LocalDateTime agora
-    );
-
-    /**
      * Encontra todos os agendamentos de um usuário específico que ocorrem dentro de um intervalo de tempo.
      *
      * @param userId O ID do usuário para o qual os agendamentos serão buscados.
@@ -115,25 +78,39 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Intege
             @Param("fimDoDia") LocalDateTime fimDoDia
     );
 
-    /**
-     * Encontra todos os agendamentos associados a um tratamento específico e a um usuário.
-     *
-     * @param tratamentoId O ID do tratamento.
-     * @param userId    O ID do usuário proprietário do tratamento.
-     * @return Uma lista de entidades {@link Agendamento} completas.
-     */
-    @Query("SELECT a FROM Agendamento a WHERE a.tratamento.id = :tratamentoId AND a.user.id = :userId")
-    List<Agendamento> findAllByTratamentoIdAndUserId(
-            @Param("tratamentoId") Integer tratamentoId,
+    @Query("SELECT a FROM Agendamento a WHERE a.treatment.id = :treatmentId AND a.user.id = :userId")
+    List<Agendamento> findAllByTreatmentIdAndUserId(
+            @Param("treatmentId") Integer treatmentId,
             @Param("userId") Integer userId);
 
-    /**
-     * Conta o número de agendamentos para um tratamento específico que possuem um determinado status.
-     *
-     * @param tratamentoId O ID do tratamento.
-     * @param status O status do agendamento a ser contado.
-     * @return O número de agendamentos que correspondem aos critérios.
-     */
-    @Query("SELECT COUNT(a) FROM Agendamento a WHERE a.tratamento.id = :tratamentoId AND a.status = :status")
-    long countByTratamentoIdAndStatus(@Param("tratamentoId") Integer tratamentoId, @Param("status") AgendamentoStatus status);
+    /** Pendentes depois de {@code after}; as que já têm histórico ligado ficam. */
+    @Modifying
+    @Query("DELETE FROM Agendamento a WHERE a.treatment.id = :treatmentId AND a.status = :status " +
+            "AND a.horarioDoAgendamento > :after " +
+            "AND NOT EXISTS (SELECT h FROM MedicamentoHistorico h WHERE h.agendamento = a)")
+    int deleteByTreatmentIdAndStatusAfter(
+            @Param("treatmentId") Integer treatmentId,
+            @Param("status") AgendamentoStatus status,
+            @Param("after") LocalDateTime after);
+
+    @Modifying
+    @Query("UPDATE Agendamento a SET a.tipoDeAlerta = :alertType WHERE a.treatment.id = :treatmentId " +
+            "AND a.status = :status AND a.horarioDoAgendamento > :after")
+    int updateAlertTypeByTreatmentIdAndStatusAfter(
+            @Param("treatmentId") Integer treatmentId,
+            @Param("alertType") AlertType alertType,
+            @Param("status") AgendamentoStatus status,
+            @Param("after") LocalDateTime after);
+
+    @Query("SELECT COUNT(a) FROM Agendamento a WHERE a.treatment.id = :treatmentId AND a.status = :status " +
+            "AND a.horarioDoAgendamento >= :from")
+    long countByTreatmentIdAndStatusFrom(
+            @Param("treatmentId") Integer treatmentId,
+            @Param("status") AgendamentoStatus status,
+            @Param("from") LocalDateTime from);
+
+    @Query("SELECT a.horarioDoAgendamento FROM Agendamento a WHERE a.treatment.id = :treatmentId AND a.horarioDoAgendamento > :after")
+    List<LocalDateTime> findTimesByTreatmentIdAfter(
+            @Param("treatmentId") Integer treatmentId,
+            @Param("after") LocalDateTime after);
 }

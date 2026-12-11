@@ -34,6 +34,10 @@ public final class ApiErrorResponses {
     public static final String MEDICATION_NOT_FOUND = PREFIX + "MedicationNotFound";
     public static final String MEDICATION_NAME_IN_USE = PREFIX + "MedicationNameInUse";
     public static final String MEDICATION_IN_ACTIVE_TREATMENT = PREFIX + "MedicationInActiveTreatment";
+    public static final String TREATMENT_NOT_FOUND = PREFIX + "TreatmentNotFound";
+    public static final String TREATMENT_NOT_ACTIVE = PREFIX + "TreatmentNotActive";
+    public static final String TREATMENT_SCHEDULE = PREFIX + "TreatmentSchedule";
+    public static final String TREATMENT_UPDATE_REJECTED = PREFIX + "TreatmentUpdateRejected";
 
     private static final String PROBLEM_SCHEMA = "ProblemDetail";
     private static final String PROBLEM_JSON = "application/problem+json";
@@ -65,6 +69,15 @@ public final class ApiErrorResponses {
                 problem(409, "Conflito", "Você já tem um medicamento com este nome.", "/api/medications", null));
         add(components, MEDICATION_IN_ACTIVE_TREATMENT, "O medicamento está em um tratamento ativo.",
                 problem(409, "Conflito", "Este medicamento está em um tratamento ativo. Encerre ou exclua o tratamento antes de excluir o medicamento.", "/api/medications/1", null));
+        add(components, TREATMENT_NOT_FOUND, "O tratamento não existe, foi excluído ou é de outro usuário.",
+                problem(404, "Não encontrado", "Tratamento não encontrado.", "/api/treatments/1", null));
+        add(components, TREATMENT_NOT_ACTIVE, "O tratamento já foi encerrado.",
+                problem(422, "Operação não permitida", "Este tratamento já foi encerrado e não pode ser alterado.", "/api/treatments/1/complete", null));
+        add(components, TREATMENT_SCHEDULE, "Duração acima de 1 ano, ou nenhuma dose ficaria agendada (ex.: término no passado).",
+                problem(422, "Operação não permitida", "O tratamento pode durar no máximo 1 ano.", "/api/treatments", null));
+        add(components, TREATMENT_UPDATE_REJECTED, "Tratamento já encerrado; término antes do início; duração acima de 1 ano; "
+                        + "nenhuma dose ficaria agendada; ou intervalo/horários que não combinam com a frequência do tratamento.",
+                problem(422, "Operação não permitida", "Os horários só valem para tratamento de \"horários fixos\".", "/api/treatments/1", null));
         add(components, PHOTO_MISSING, "O arquivo enviado está vazio.",
                 problem(422, "Operação não permitida", "Nenhuma foto foi enviada.", "/api/users/me/photo", null));
         add(components, PHOTO_TOO_LARGE, "Foto acima de 5 MB.",

@@ -1,5 +1,6 @@
 package com.vitta.vittaBackend.dto.request.agendamento;
 
+import com.vitta.vittaBackend.enums.AlertType;
 import com.fasterxml.jackson.annotation.JsonFormat;
 
 import java.time.LocalDateTime;
@@ -8,7 +9,7 @@ public class AgendamentoAtualizarDTORequest {
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", timezone = "UTC")
     private LocalDateTime horarioDoAgendamento;
-    private Integer tipoDeAlerta;
+    private AlertType tipoDeAlerta;
     private Integer status;
 
     public LocalDateTime getHorarioDoAgendamento() {
@@ -19,11 +20,11 @@ public class AgendamentoAtualizarDTORequest {
         this.horarioDoAgendamento = horarioDoAgendamento;
     }
 
-    public Integer getTipoDeAlerta() {
+    public AlertType getTipoDeAlerta() {
         return tipoDeAlerta;
     }
 
-    public void setTipoDeAlerta(Integer tipoDeAlerta) {
+    public void setTipoDeAlerta(AlertType tipoDeAlerta) {
         this.tipoDeAlerta = tipoDeAlerta;
     }
 

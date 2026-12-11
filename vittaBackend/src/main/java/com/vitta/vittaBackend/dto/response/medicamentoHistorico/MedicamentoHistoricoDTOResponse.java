@@ -2,7 +2,7 @@ package com.vitta.vittaBackend.dto.response.medicamentoHistorico;
 
 import com.vitta.vittaBackend.dto.response.agendamento.AgendamentoResumoDTOResponse;
 import com.vitta.vittaBackend.dto.response.medication.MedicationSummaryDTOResponse;
-import com.vitta.vittaBackend.dto.response.tratamento.TratamentoResumoDTOResponse;
+import com.vitta.vittaBackend.dto.response.treatment.TreatmentSummaryDTOResponse;
 import com.vitta.vittaBackend.entity.Medication;
 import com.vitta.vittaBackend.entity.MedicamentoHistorico;
 import com.vitta.vittaBackend.enums.GeneralStatus;
@@ -17,7 +17,7 @@ public class MedicamentoHistoricoDTOResponse {
     private BigDecimal doseTomada;
     private String observacao;
     private GeneralStatus historicoStatus;
-    private TratamentoResumoDTOResponse tratamento;
+    private TreatmentSummaryDTOResponse treatment;
     private AgendamentoResumoDTOResponse agendamento;
     private MedicationSummaryDTOResponse medication;
 
@@ -37,20 +37,20 @@ public class MedicamentoHistoricoDTOResponse {
         if (historicoEntity.getAgendamento() != null) {
             this.agendamento = new AgendamentoResumoDTOResponse(historicoEntity.getAgendamento());
 
-            if (historicoEntity.getAgendamento().getTratamento() != null) {
-                this.tratamento = new TratamentoResumoDTOResponse(historicoEntity.getAgendamento().getTratamento(), toMedicationSummary);
+            if (historicoEntity.getAgendamento().getTreatment() != null) {
+                this.treatment = TreatmentSummaryDTOResponse.of(historicoEntity.getAgendamento().getTreatment(), toMedicationSummary.apply(historicoEntity.getAgendamento().getTreatment().getMedication()));
 
-                if (historicoEntity.getAgendamento().getTratamento().getMedication() != null) {
-                    this.medication = toMedicationSummary.apply(historicoEntity.getAgendamento().getTratamento().getMedication());
+                if (historicoEntity.getAgendamento().getTreatment().getMedication() != null) {
+                    this.medication = toMedicationSummary.apply(historicoEntity.getAgendamento().getTreatment().getMedication());
                 }
             }
         }
 
-        if (historicoEntity.getAgendamento() != null && historicoEntity.getAgendamento().getTratamento() != null) {
-            this.nomeTratamento = historicoEntity.getAgendamento().getTratamento().getNome();
+        if (historicoEntity.getAgendamento() != null && historicoEntity.getAgendamento().getTreatment() != null) {
+            this.nomeTratamento = historicoEntity.getAgendamento().getTreatment().getName();
 
-            if (historicoEntity.getAgendamento().getTratamento().getMedication() != null) {
-                this.nomeMedicamento = historicoEntity.getAgendamento().getTratamento().getMedication().getName();
+            if (historicoEntity.getAgendamento().getTreatment().getMedication() != null) {
+                this.nomeMedicamento = historicoEntity.getAgendamento().getTreatment().getMedication().getName();
             } else {
                 this.nomeMedicamento = "Medicamento Excluído";
             }
@@ -100,12 +100,12 @@ public class MedicamentoHistoricoDTOResponse {
         this.historicoStatus = historicoStatus;
     }
 
-    public TratamentoResumoDTOResponse getTratamento() {
-        return tratamento;
+    public TreatmentSummaryDTOResponse getTreatment() {
+        return treatment;
     }
 
-    public void setTratamento(TratamentoResumoDTOResponse tratamento) {
-        this.tratamento = tratamento;
+    public void setTreatment(TreatmentSummaryDTOResponse treatment) {
+        this.treatment = treatment;
     }
 
     public AgendamentoResumoDTOResponse getAgendamento() {

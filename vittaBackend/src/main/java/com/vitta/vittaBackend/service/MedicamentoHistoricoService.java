@@ -226,9 +226,9 @@ public class MedicamentoHistoricoService {
                 String nomeTratamento = "-";
                 String nomeMedicamento = "Medicamento Removido";
 
-                if(hist.getAgendamento() != null && hist.getAgendamento().getTratamento() != null) {
-                    nomeTratamento = hist.getAgendamento().getTratamento().getNome();
-                    nomeMedicamento = hist.getAgendamento().getTratamento().getMedication().getName();
+                if(hist.getAgendamento() != null && hist.getAgendamento().getTreatment() != null) {
+                    nomeTratamento = hist.getAgendamento().getTreatment().getName();
+                    nomeMedicamento = hist.getAgendamento().getTreatment().getMedication().getName();
                 }
 
                 table.addCell(new Phrase(nomeTratamento, fontDados));
