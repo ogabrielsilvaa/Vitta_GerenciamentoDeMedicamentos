@@ -32,6 +32,7 @@ public class OpenAPIConfig {
         // Adiciona o esquema de segurança aos componentes da documentação
         Components components = new Components()
                 .addSecuritySchemes(securitySchemeName, securityScheme);
+        ApiErrorResponses.addTo(components);
 
         // Adiciona o requisito de segurança (o cadeado) a todos os endpoints
         SecurityRequirement securityRequirement = new SecurityRequirement().addList(securitySchemeName);

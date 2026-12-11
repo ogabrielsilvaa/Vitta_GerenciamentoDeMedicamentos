@@ -16,35 +16,35 @@ public interface MedicamentoHistoricoRepository extends JpaRepository<Medicament
 
     /**
      * Retorna uma lista de todos os registros de histórico ativos de um usuário específico.
-     * A consulta navega de MedicamentoHistorico -> Medicamento -> Usuario para filtrar pelo ID do usuário.
+     * A consulta navega de MedicamentoHistorico -> Medicamento -> User para filtrar pelo ID do usuário.
      *
-     * @param usuarioId O ID do usuário para o qual o histórico será listado.
+     * @param userId O ID do usuário para o qual o histórico será listado.
      * @return Uma lista de entidades {@link MedicamentoHistorico} ativas para o usuário especificado.
      */
-    @Query("SELECT m FROM MedicamentoHistorico m WHERE m.usuario.id = :usuarioId AND m.historicoStatus > 0")
-    List<MedicamentoHistorico> listarMedicamentosHistoricos(@Param("usuarioId") Integer usuarioId);
+    @Query("SELECT m FROM MedicamentoHistorico m WHERE m.user.id = :userId AND m.historicoStatus > 0")
+    List<MedicamentoHistorico> listarMedicamentosHistoricos(@Param("userId") Integer userId);
 
     /**
      * Busca um registro de histórico específico pelo seu ID e pelo ID do usuário proprietário.
      * Garante que um usuário só possa acessar seus próprios registros de histórico.
      *
      * @param historicoId O ID do registro de histórico a ser buscado.
-     * @param usuarioId O ID do usuário que deve ser o proprietário do medicamento associado.
+     * @param userId O ID do usuário que deve ser o proprietário do medicamento associado.
      */
-    @Query("SELECT m FROM MedicamentoHistorico m WHERE m.id = :historicoId AND m.usuario.id = :usuarioId AND m.historicoStatus >= 0")
-    MedicamentoHistorico listarMedicamentoHistoricoPorId(@Param("historicoId") Integer historicoId, @Param("usuarioId") Integer usuarioId);
+    @Query("SELECT m FROM MedicamentoHistorico m WHERE m.id = :historicoId AND m.user.id = :userId AND m.historicoStatus >= 0")
+    MedicamentoHistorico listarMedicamentoHistoricoPorId(@Param("historicoId") Integer historicoId, @Param("userId") Integer userId);
 
     /**
      * Realiza a exclusão lógica de um registro de histórico, garantindo que ele pertença ao usuário correto.
      * Esta consulta de atualização (UPDATE) altera o status do histórico para 0 (inativo).
      *
      * @param historicoId O ID do registro de histórico a ser desativado.
-     * @param usuarioId O ID do usuário proprietário do medicamento associado.
+     * @param userId O ID do usuário proprietário do medicamento associado.
      */
     @Modifying
     @Transactional
-    @Query("UPDATE MedicamentoHistorico m SET m.historicoStatus = 0 WHERE m.id = :historicoId AND m.usuario.id = :usuarioId")
-    void apagarLogicoMedicamentoHistorico(@Param("historicoId") Integer historicoId, @Param("usuarioId") Integer usuarioId);
+    @Query("UPDATE MedicamentoHistorico m SET m.historicoStatus = 0 WHERE m.id = :historicoId AND m.user.id = :userId")
+    void apagarLogicoMedicamentoHistorico(@Param("historicoId") Integer historicoId, @Param("userId") Integer userId);
 
     /**
      * Recupera a lista de históricos de uso de medicamentos de um usuário dentro de um período específico.
@@ -53,14 +53,14 @@ public interface MedicamentoHistoricoRepository extends JpaRepository<Medicament
      * Os resultados são ordenados de forma decrescente pela hora do uso (do mais recente para o mais antigo),
      * ideal para visualização em relatórios cronológicos.
      *
-     * @param usuarioId  O ID do usuário proprietário dos históricos.
+     * @param userId  O ID do usuário proprietário dos históricos.
      * @param dataInicio A data e hora de início do período de busca.
      * @param dataFim    A data e hora de término do período de busca (exclusiva).
      * @return Uma lista de entidades {@link MedicamentoHistorico} encontradas no intervalo especificado.
      */
     @Query("SELECT mh FROM MedicamentoHistorico mh " +
-            "WHERE mh.usuario.id = :usuarioId " +
+            "WHERE mh.user.id = :userId " +
             "AND mh.horaDoUso >= :dataInicio AND mh.horaDoUso < :dataFim " +
             "ORDER BY mh.horaDoUso DESC")
-    List<MedicamentoHistorico> listarHistoricoPorPeriodo(Integer usuarioId, LocalDateTime dataInicio, LocalDateTime dataFim);
+    List<MedicamentoHistorico> listarHistoricoPorPeriodo(Integer userId, LocalDateTime dataInicio, LocalDateTime dataFim);
 }

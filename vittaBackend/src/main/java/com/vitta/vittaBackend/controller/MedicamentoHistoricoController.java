@@ -41,8 +41,8 @@ public class MedicamentoHistoricoController {
     @Operation(summary = "Listar meus Históricos de Uso de Medicamentos.",
             description = "Endpoint para listar todos os Históricos de Uso de Medicamentos do usuário logado.")
     public ResponseEntity<List<MedicamentoHistoricoDTOResponse>> listarMedicamentosHistoricos(@AuthenticationPrincipal UserDetailsImpl userDetails) {
-        Integer usuarioId = userDetails.getUserId();
-        return ResponseEntity.ok(medicamentoHistoricoService.listarMedicamentosHistoricos(usuarioId));
+        Integer userId = userDetails.getUserId();
+        return ResponseEntity.ok(medicamentoHistoricoService.listarMedicamentosHistoricos(userId));
     }
 
     /**
@@ -58,9 +58,9 @@ public class MedicamentoHistoricoController {
             @PathVariable("medicamentoHistoricoId") Integer medicamentoHistoricoId,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
+        Integer userId = userDetails.getUserId();
         MedicamentoHistoricoDTOResponse medicamentoHistoricoDTOResponse = medicamentoHistoricoService.listarMedicamentoHistoricoPorId(
-                medicamentoHistoricoId, usuarioId
+                medicamentoHistoricoId, userId
         );
 
             return ResponseEntity.ok(medicamentoHistoricoDTOResponse);
@@ -79,9 +79,9 @@ public class MedicamentoHistoricoController {
             @Valid @RequestBody MedicamentoHistoricoDTORequest historicoDTORequest,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
+        Integer userId = userDetails.getUserId();
         MedicamentoHistoricoDTOResponse medicamentoHistoricoDTOResponse = medicamentoHistoricoService.cadastrarMedicamentoHistorico(
-                historicoDTORequest, usuarioId
+                historicoDTORequest, userId
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(medicamentoHistoricoDTOResponse);
     }
@@ -101,9 +101,9 @@ public class MedicamentoHistoricoController {
             @RequestBody @Valid MedicamentoHistoricoAtualizarDTORequest historicoAtualizarDTORequest,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
+        Integer userId = userDetails.getUserId();
         MedicamentoHistoricoDTOResponse medicamentoHistoricoAtualizado = medicamentoHistoricoService.atualizarMedicamentoHistorico(
-                medicamentoHistoricoId, usuarioId, historicoAtualizarDTORequest
+                medicamentoHistoricoId, userId, historicoAtualizarDTORequest
         );
         return ResponseEntity.ok(medicamentoHistoricoAtualizado);
     }
@@ -121,8 +121,8 @@ public class MedicamentoHistoricoController {
             @PathVariable("medicamentoHistoricoId") Integer medicamentoHistoricoId,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
-        medicamentoHistoricoService.deletarMedicamentoHistorico(medicamentoHistoricoId, usuarioId);
+        Integer userId = userDetails.getUserId();
+        medicamentoHistoricoService.deletarMedicamentoHistorico(medicamentoHistoricoId, userId);
         return ResponseEntity.noContent().build();
     }
 
@@ -131,9 +131,9 @@ public class MedicamentoHistoricoController {
      */
     @GetMapping("/relatorio-mensal-dados")
     public ResponseEntity<List<MedicamentoHistoricoDTOResponse>> buscarDadosRelatorioMensal(@AuthenticationPrincipal UserDetailsImpl userDetails) {
-        Integer usuarioId = userDetails.getUserId();
+        Integer userId = userDetails.getUserId();
 
-        List<MedicamentoHistoricoDTOResponse> dados = medicamentoHistoricoService.listarDadosRelatorioMensal(usuarioId);
+        List<MedicamentoHistoricoDTOResponse> dados = medicamentoHistoricoService.listarDadosRelatorioMensal(userId);
 
         return ResponseEntity.ok(dados);
     }

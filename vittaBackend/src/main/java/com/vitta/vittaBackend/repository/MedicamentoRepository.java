@@ -21,41 +21,41 @@ public interface MedicamentoRepository extends JpaRepository<Medicamento, Intege
      * Retorna uma lista de todos os medicamentos ativos de um usuário específico.
      * A consulta busca por medicamentos cujo status é maior que 0 e que pertencem ao usuário informado.
      *
-     * @param usuarioId O ID do usuário para o qual os medicamentos serão listados.
+     * @param userId O ID do usuário para o qual os medicamentos serão listados.
      * @return Uma lista de entidades {@link Medicamento} ativas para o usuário especificado.
      */
-    @Query("SELECT m FROM Medicamento m WHERE m.usuario.id = :usuarioId AND m.status > 0")
-    List<Medicamento> listarMedicamentos(@Param("usuarioId") Integer usuarioId);
+    @Query("SELECT m FROM Medicamento m WHERE m.user.id = :userId AND m.status > 0")
+    List<Medicamento> listarMedicamentos(@Param("userId") Integer userId);
 
     /**
      * Busca um medicamento específico pelo seu ID e pelo ID do usuário proprietário.
      * Garante que um usuário só possa acessar seus próprios medicamentos.
      *
      * @param medicamentoId O ID do medicamento a ser buscado.
-     * @param usuarioId O ID do usuário proprietário do medicamento.
+     * @param userId O ID do usuário proprietário do medicamento.
      */
-    @Query("SELECT m FROM Medicamento m WHERE m.id = :medicamentoId AND m.usuario.id = :usuarioId AND m.status >= 0")
-    Medicamento listarMedicamentoPorId(@Param("medicamentoId") Integer medicamentoId, @Param("usuarioId") Integer usuarioId);
+    @Query("SELECT m FROM Medicamento m WHERE m.id = :medicamentoId AND m.user.id = :userId AND m.status >= 0")
+    Medicamento listarMedicamentoPorId(@Param("medicamentoId") Integer medicamentoId, @Param("userId") Integer userId);
 
     /**
      * Retorna uma lista de todos os medicamentos inativos (excluídos logicamente) de um usuário específico.
      * A consulta busca por medicamentos cujo status é igual a 0.
      *
-     * @param usuarioId O ID do usuário para o qual os medicamentos inativos serão listados.
+     * @param userId O ID do usuário para o qual os medicamentos inativos serão listados.
      * @return Uma lista de entidades {@link Medicamento} inativas para o usuário especificado.
      */
-    @Query("SELECT m FROM Medicamento m WHERE m.usuario.id = :usuarioId AND m.status = 0")
-    List<Medicamento> listarMedicamentosInativos(@Param("usuarioId") Integer usuarioId);
+    @Query("SELECT m FROM Medicamento m WHERE m.user.id = :userId AND m.status = 0")
+    List<Medicamento> listarMedicamentosInativos(@Param("userId") Integer userId);
 
     /**
      * Realiza a exclusão lógica de um medicamento, garantindo que ele pertença ao usuário correto.
      * Esta consulta de atualização (UPDATE) altera o status do medicamento para 0 (inativo).
      *
      * @param medicamentoId O ID do medicamento a ser desativado.
-     * @param usuarioId O ID do usuário proprietário do medicamento.
+     * @param userId O ID do usuário proprietário do medicamento.
      */
     @Modifying
     @Transactional
-    @Query("UPDATE Medicamento m SET m.status = 0 WHERE m.id = :medicamentoId AND m.usuario.id = :usuarioId")
-    void apagarLogicoMedicamento(@Param("medicamentoId") Integer medicamentoId, @Param("usuarioId") Integer usuarioId);
+    @Query("UPDATE Medicamento m SET m.status = 0 WHERE m.id = :medicamentoId AND m.user.id = :userId")
+    void apagarLogicoMedicamento(@Param("medicamentoId") Integer medicamentoId, @Param("userId") Integer userId);
 }

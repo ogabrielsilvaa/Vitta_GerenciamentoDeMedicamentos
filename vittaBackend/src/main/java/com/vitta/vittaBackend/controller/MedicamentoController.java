@@ -43,8 +43,8 @@ public class MedicamentoController {
     @GetMapping("/listar")
     @Operation(summary = "Listar meus Medicamentos.", description = "Endpoint para listar todos os Medicamentos do usuário logado.")
     public ResponseEntity<List<MedicamentoDTOResponse>> listarMedicamentos(@AuthenticationPrincipal UserDetailsImpl userDetails) {
-        Integer usuarioId = userDetails.getUserId();
-        return ResponseEntity.ok(medicamentoService.listarMedicamentosPorUsuario(usuarioId));
+        Integer userId = userDetails.getUserId();
+        return ResponseEntity.ok(medicamentoService.listarMedicamentosPorUser(userId));
     }
 
     /**
@@ -59,8 +59,8 @@ public class MedicamentoController {
             @PathVariable("medicamentoId") Integer medicamentoId,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
-        MedicamentoDTOResponse medicamentoDTOResponse = medicamentoService.listarMedicamentoPorId(medicamentoId, usuarioId);
+        Integer userId = userDetails.getUserId();
+        MedicamentoDTOResponse medicamentoDTOResponse = medicamentoService.listarMedicamentoPorId(medicamentoId, userId);
 
             return ResponseEntity.ok(medicamentoDTOResponse);
     }
@@ -77,8 +77,8 @@ public class MedicamentoController {
             @Valid @RequestBody MedicamentoDTORequest medicamentoDTORequest,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
-        MedicamentoDTOResponse medicamentoDTOResponse = medicamentoService.cadastrarMedicamento(medicamentoDTORequest, usuarioId);
+        Integer userId = userDetails.getUserId();
+        MedicamentoDTOResponse medicamentoDTOResponse = medicamentoService.cadastrarMedicamento(medicamentoDTORequest, userId);
         return ResponseEntity.status(HttpStatus.CREATED).body(medicamentoDTOResponse);
     }
 
@@ -96,8 +96,8 @@ public class MedicamentoController {
             @RequestBody @Valid MedicamentoAtualizarDTORequest medicamentoAtualizarDTORequest,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
-        MedicamentoDTOResponse medicamentoAtualizado = medicamentoService.atualizarMedicamento(medicamentoId, usuarioId, medicamentoAtualizarDTORequest);
+        Integer userId = userDetails.getUserId();
+        MedicamentoDTOResponse medicamentoAtualizado = medicamentoService.atualizarMedicamento(medicamentoId, userId, medicamentoAtualizarDTORequest);
         return ResponseEntity.ok(medicamentoAtualizado);
     }
 
@@ -113,8 +113,8 @@ public class MedicamentoController {
             @PathVariable("medicamentoId") Integer medicamentoId,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
-        medicamentoService.deletarLogico(medicamentoId, usuarioId);
+        Integer userId = userDetails.getUserId();
+        medicamentoService.deletarLogico(medicamentoId, userId);
         return ResponseEntity.noContent().build();
     }
 
@@ -126,7 +126,7 @@ public class MedicamentoController {
 //    @GetMapping("/listar/inativos")
 //    @Operation(summary = "Listar Medicamentos inativos", description = "Endpoint para listar todos os Medicamentos inativos do usuário logado.")
 //    public ResponseEntity <List<MedicamentoDTOResponse>> listarMedicamentosInativos(@AuthenticationPrincipal UserDetailsImpl userDetails) {
-//        Integer usuarioId = userDetails.getUserId();
-//        return ResponseEntity.ok(medicamentoService.listarMedicamentosInativos(usuarioId));
+//        Integer userId = userDetails.getUserId();
+//        return ResponseEntity.ok(medicamentoService.listarMedicamentosInativos(userId));
 //    }
 }

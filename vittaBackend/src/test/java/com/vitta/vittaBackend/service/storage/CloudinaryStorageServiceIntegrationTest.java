@@ -46,9 +46,9 @@ class CloudinaryStorageServiceIntegrationTest {
     @DisplayName("Envia, exibe só pela URL assinada e exclui uma imagem no Cloudinary real")
     void cicloCompleto() throws Exception {
         String publicId = storageService.enviarImagem(
-                new MockMultipartFile("foto", "foto.png", "image/png", gerarPng()), PastaImagem.USUARIOS);
+                new MockMultipartFile("foto", "foto.png", "image/png", gerarPng()), PastaImagem.USERS);
         try {
-            assertTrue(publicId.startsWith("vitta/test/usuarios/"));
+            assertTrue(publicId.startsWith("vitta/test/users/"));
 
             assertEquals(200, status(storageService.gerarUrlExibicao(publicId)));
 

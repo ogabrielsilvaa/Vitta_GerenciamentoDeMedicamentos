@@ -9,10 +9,10 @@ import com.vitta.vittaBackend.dto.request.medicamentoHistorico.MedicamentoHistor
 import com.vitta.vittaBackend.dto.response.medicamentoHistorico.MedicamentoHistoricoDTOResponse;
 import com.vitta.vittaBackend.entity.Agendamento;
 import com.vitta.vittaBackend.entity.MedicamentoHistorico;
-import com.vitta.vittaBackend.entity.Usuario;
+import com.vitta.vittaBackend.entity.User;
 import com.vitta.vittaBackend.repository.AgendamentoRepository;
 import com.vitta.vittaBackend.repository.MedicamentoHistoricoRepository;
-import com.vitta.vittaBackend.repository.UsuarioRepository;
+import com.vitta.vittaBackend.repository.UserRepository;
 import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
@@ -33,25 +33,25 @@ public class MedicamentoHistoricoService {
 
     private final MedicamentoHistoricoRepository medicamentoHistoricoRepository;
     private final AgendamentoRepository agendamentoRepository;
-    private final UsuarioRepository usuarioRepository;
+    private final UserRepository userRepository;
 
     public MedicamentoHistoricoService(
             MedicamentoHistoricoRepository medicamentoHistoricoRepository,
             AgendamentoRepository agendamentoRepository,
-            UsuarioRepository usuarioRepository
+            UserRepository userRepository
     ) {
         this.medicamentoHistoricoRepository = medicamentoHistoricoRepository;
         this.agendamentoRepository = agendamentoRepository;
-        this.usuarioRepository = usuarioRepository;
+        this.userRepository = userRepository;
     }
 
     /**
      * Lista o histórico de uso de medicamentos de um usuário específico.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      * @return Uma lista de MedicamentoHistoricoDTOResponse.
      */
-    public List<MedicamentoHistoricoDTOResponse> listarMedicamentosHistoricos(Integer usuarioId) {
-        return this.medicamentoHistoricoRepository.listarMedicamentosHistoricos(usuarioId)
+    public List<MedicamentoHistoricoDTOResponse> listarMedicamentosHistoricos(Integer userId) {
+        return this.medicamentoHistoricoRepository.listarMedicamentosHistoricos(userId)
                 .stream()
                 .map(MedicamentoHistoricoDTOResponse::new)
                 .collect(Collectors.toList());
@@ -60,11 +60,11 @@ public class MedicamentoHistoricoService {
     /**
      * Busca um único registro de histórico pelo seu ID, garantindo que ele pertença ao usuário.
      * @param historicoId O ID do registro de histórico a ser buscado.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      * @return O MedicamentoHistoricoDTOResponse correspondente.
      */
-    public MedicamentoHistoricoDTOResponse listarMedicamentoHistoricoPorId(Integer historicoId, Integer usuarioId) {
-        MedicamentoHistorico medicamentoHistorico = validarMedicamentoHistorico(historicoId, usuarioId);
+    public MedicamentoHistoricoDTOResponse listarMedicamentoHistoricoPorId(Integer historicoId, Integer userId) {
+        MedicamentoHistorico medicamentoHistorico = validarMedicamentoHistorico(historicoId, userId);
         return new MedicamentoHistoricoDTOResponse(medicamentoHistorico);
     }
 
@@ -72,21 +72,21 @@ public class MedicamentoHistoricoService {
      * Cadastra um novo histórico para o usuário autenticado.
      * O ID do usuário é obtido do contexto de segurança, não do DTO.
      * @param medicamentoHistoricoDTORequest DTO com os dados do novo agendamento.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      * @return O AgendamentoDTOResponse do novo agendamento.
      */
     @Transactional
-    public MedicamentoHistoricoDTOResponse cadastrarMedicamentoHistorico(MedicamentoHistoricoDTORequest medicamentoHistoricoDTORequest, Integer usuarioId) {
+    public MedicamentoHistoricoDTOResponse cadastrarMedicamentoHistorico(MedicamentoHistoricoDTORequest medicamentoHistoricoDTORequest, Integer userId) {
 
         Agendamento agendamento = agendamentoRepository.listarAgendamentoPorId(
                 medicamentoHistoricoDTORequest.getAgendamentoId(),
-                usuarioId
+                userId
         );
         if (agendamento == null) {
             throw new ResourceNotFoundException("Agendamento não encontrado.");
         }
 
-        Usuario usuario = usuarioRepository.getReferenceById(usuarioId);
+        User user = userRepository.getReferenceById(userId);
 
         MedicamentoHistorico medicamentoHistorico = new MedicamentoHistorico();
         medicamentoHistorico.setHoraDoUso(medicamentoHistoricoDTORequest.getHoraDoUso());
@@ -94,7 +94,7 @@ public class MedicamentoHistoricoService {
         medicamentoHistorico.setObservacao(medicamentoHistoricoDTORequest.getObservacao());
 
         medicamentoHistorico.setAgendamento(agendamento);
-        medicamentoHistorico.setUsuario(usuario);
+        medicamentoHistorico.setUser(user);
 
         MedicamentoHistorico medicamentoHistoricoSalvo = medicamentoHistoricoRepository.save(medicamentoHistorico);
         return new MedicamentoHistoricoDTOResponse(medicamentoHistoricoSalvo);
@@ -103,13 +103,13 @@ public class MedicamentoHistoricoService {
     /**
      * Atualiza um registro de histórico existente, garantindo que ele pertença ao usuário.
      * @param historicoId O ID do registro de histórico a ser atualizado.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      * @param historicoDTORequestAtualizar DTO com os dados de atualização.
      * @return O MedicamentoHistoricoDTOResponse atualizado.
      */
     @Transactional
-    public MedicamentoHistoricoDTOResponse atualizarMedicamentoHistorico(Integer historicoId, Integer usuarioId, MedicamentoHistoricoAtualizarDTORequest historicoDTORequestAtualizar) {
-        MedicamentoHistorico medicamentoHistoricoExistente = validarMedicamentoHistorico(historicoId, usuarioId);
+    public MedicamentoHistoricoDTOResponse atualizarMedicamentoHistorico(Integer historicoId, Integer userId, MedicamentoHistoricoAtualizarDTORequest historicoDTORequestAtualizar) {
+        MedicamentoHistorico medicamentoHistoricoExistente = validarMedicamentoHistorico(historicoId, userId);
 
         if (historicoDTORequestAtualizar.getHoraDoUso() != null) {
             medicamentoHistoricoExistente.setHoraDoUso(historicoDTORequestAtualizar.getHoraDoUso());
@@ -128,10 +128,10 @@ public class MedicamentoHistoricoService {
     /**
      * Realiza a exclusão lógica de um registro de histórico, garantindo que ele pertença ao usuário.
      * @param historicoId O ID do registro a ser deletado.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      */
     @Transactional
-    public void deletarMedicamentoHistorico(Integer historicoId, Integer usuarioId) { medicamentoHistoricoRepository.apagarLogicoMedicamentoHistorico(historicoId, usuarioId); }
+    public void deletarMedicamentoHistorico(Integer historicoId, Integer userId) { medicamentoHistoricoRepository.apagarLogicoMedicamentoHistorico(historicoId, userId); }
 
 
 
@@ -143,12 +143,12 @@ public class MedicamentoHistoricoService {
      * verificação de segurança e existência antes de operações como atualização ou exclusão.
      *
      * @param medicamentoHistoricoId O ID do registro de histórico a ser validado e buscado.
-     * @param usuarioId O ID do usuário que deve ser o proprietário do histórico.
+     * @param userId O ID do usuário que deve ser o proprietário do histórico.
      * @return A entidade {@link MedicamentoHistorico} encontrada, caso seja válida e pertença ao usuário.
      * @throws ResourceNotFoundException se o registro de histórico não for encontrado ou não pertencer ao usuário.
      */
-    private MedicamentoHistorico validarMedicamentoHistorico(Integer medicamentoHistoricoId, Integer usuarioId) {
-        MedicamentoHistorico medicamentoHistorico = medicamentoHistoricoRepository.listarMedicamentoHistoricoPorId(medicamentoHistoricoId, usuarioId);
+    private MedicamentoHistorico validarMedicamentoHistorico(Integer medicamentoHistoricoId, Integer userId) {
+        MedicamentoHistorico medicamentoHistorico = medicamentoHistoricoRepository.listarMedicamentoHistoricoPorId(medicamentoHistoricoId, userId);
         if (medicamentoHistorico == null) {
             throw new ResourceNotFoundException("Registro de uso do medicamento não encontrado.");
         }
@@ -167,16 +167,16 @@ public class MedicamentoHistoricoService {
      * <li>Caso existam dados, constrói uma tabela de 5 colunas (Tratamento, Medicamento, Dose, Data/Hora, Observação) estilizada.</li>
      * </ul>
      *
-     * @param usuarioId O ID do usuário solicitante do relatório.
+     * @param userId O ID do usuário solicitante do relatório.
      * @return Um array de bytes ({@code byte[]}) representando o arquivo PDF gerado, pronto para download ou envio.
      * @throws IllegalStateException Se ocorrer qualquer erro durante a manipulação do documento ou escrita do PDF (ex: erro de I/O).
      */
-    public byte[] gerarRelatorioPdf(Integer usuarioId) {
+    public byte[] gerarRelatorioPdf(Integer userId) {
         LocalDate hoje = LocalDate.now();
         LocalDateTime inicioMes = hoje.withDayOfMonth(1).atStartOfDay();
         LocalDateTime fimMes = inicioMes.plusMonths(1);
 
-        List<MedicamentoHistorico> historicos = medicamentoHistoricoRepository.listarHistoricoPorPeriodo(usuarioId, inicioMes, fimMes);
+        List<MedicamentoHistorico> historicos = medicamentoHistoricoRepository.listarHistoricoPorPeriodo(userId, inicioMes, fimMes);
 
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Document document = new Document(PageSize.A4);
@@ -249,16 +249,16 @@ public class MedicamentoHistoricoService {
      * Busca os dados históricos do mês atual e retorna como uma lista de DTOs.
      * Ideal para gerar relatórios no frontend ou exibir gráficos.
      *
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      * @return Lista de MedicamentoHistoricoDTOResponse filtrada pelo mês corrente.
      */
-    public List<MedicamentoHistoricoDTOResponse> listarDadosRelatorioMensal(Integer usuarioId) {
+    public List<MedicamentoHistoricoDTOResponse> listarDadosRelatorioMensal(Integer userId) {
         LocalDate hoje = LocalDate.now();
         LocalDateTime inicioMes = hoje.withDayOfMonth(1).atStartOfDay();
         LocalDateTime fimMes = inicioMes.plusMonths(1);
 
         List<MedicamentoHistorico> historicos = medicamentoHistoricoRepository.listarHistoricoPorPeriodo(
-                usuarioId,
+                userId,
                 inicioMes,
                 fimMes
         );

@@ -49,9 +49,9 @@ public class AgendamentoController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)LocalDate dataInicio,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)LocalDate dataFim
             ) {
-        Integer usuarioId = userDetails.getUserId();
+        Integer userId = userDetails.getUserId();
 
-        List<AgendamentoDTOResponse> agendamentos = agendamentoService.listarAgendamentosDoUsuario(usuarioId, dataInicio, dataFim);
+        List<AgendamentoDTOResponse> agendamentos = agendamentoService.listarAgendamentosDoUser(userId, dataInicio, dataFim);
 
         return ResponseEntity.ok(agendamentos);
     }
@@ -68,8 +68,8 @@ public class AgendamentoController {
             @PathVariable("agendamentoId") Integer agendamentoId,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
-        AgendamentoDTOResponse agendamentoDTOResponse = agendamentoService.listarAgendamentoPorId(agendamentoId, usuarioId);
+        Integer userId = userDetails.getUserId();
+        AgendamentoDTOResponse agendamentoDTOResponse = agendamentoService.listarAgendamentoPorId(agendamentoId, userId);
 
             return ResponseEntity.ok(agendamentoDTOResponse);
     }
@@ -88,8 +88,8 @@ public class AgendamentoController {
             @PathVariable("tratamentoId") Integer tratamentoId,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
-        List<AgendamentoDTOResponse> agendamentoDTOResponse = agendamentoService.listarAgendamentosDoTratamento(tratamentoId, usuarioId);
+        Integer userId = userDetails.getUserId();
+        List<AgendamentoDTOResponse> agendamentoDTOResponse = agendamentoService.listarAgendamentosDoTratamento(tratamentoId, userId);
         return  ResponseEntity.ok(agendamentoDTOResponse);
     }
 
@@ -105,8 +105,8 @@ public class AgendamentoController {
             @Valid @RequestBody AgendamentoDTORequest agendamentoDTORequest,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
-        AgendamentoDTOResponse agendamentoDTOResponse = agendamentoService.criarAgendamento(agendamentoDTORequest, usuarioId);
+        Integer userId = userDetails.getUserId();
+        AgendamentoDTOResponse agendamentoDTOResponse = agendamentoService.criarAgendamento(agendamentoDTORequest, userId);
         return ResponseEntity.status(HttpStatus.CREATED).body(agendamentoDTOResponse);
     }
 
@@ -124,8 +124,8 @@ public class AgendamentoController {
             @RequestBody @Valid AgendamentoAtualizarDTORequest agendamentoAtualizarDTORequest,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
-        AgendamentoDTOResponse agendamentoAtualizado = agendamentoService.atualizarAgendamento(agendamentoId, usuarioId, agendamentoAtualizarDTORequest);
+        Integer userId = userDetails.getUserId();
+        AgendamentoDTOResponse agendamentoAtualizado = agendamentoService.atualizarAgendamento(agendamentoId, userId, agendamentoAtualizarDTORequest);
         return ResponseEntity.ok(agendamentoAtualizado);
     }
 
@@ -141,8 +141,8 @@ public class AgendamentoController {
             @PathVariable("agendamentoId") Integer agendamentoId,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
-        agendamentoService.deletarAgendamento(agendamentoId, usuarioId);
+        Integer userId = userDetails.getUserId();
+        agendamentoService.deletarAgendamento(agendamentoId, userId);
         return ResponseEntity.noContent().build();
     }
 
@@ -161,8 +161,8 @@ public class AgendamentoController {
             @Valid @RequestBody RegistrarUsoDTORequest requestDTO,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
 
-        Integer usuarioId = userDetails.getUserId();
-        MedicamentoHistoricoDTOResponse respostaDTO = agendamentoService.concluirAgendamento(agendamentoId, requestDTO, usuarioId);
+        Integer userId = userDetails.getUserId();
+        MedicamentoHistoricoDTOResponse respostaDTO = agendamentoService.concluirAgendamento(agendamentoId, requestDTO, userId);
 
         return ResponseEntity.ok(respostaDTO);
     }

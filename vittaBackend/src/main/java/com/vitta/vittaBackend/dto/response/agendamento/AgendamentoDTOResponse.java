@@ -2,7 +2,7 @@ package com.vitta.vittaBackend.dto.response.agendamento;
 
 import com.vitta.vittaBackend.dto.response.medicamentoHistorico.MedicamentoHistoricoResumoDTOResponse;
 import com.vitta.vittaBackend.dto.response.tratamento.TratamentoResumoDTOResponse;
-import com.vitta.vittaBackend.dto.response.usuario.UsuarioResumoDTOResponse;
+import com.vitta.vittaBackend.dto.response.user.UserSummaryDTOResponse;
 import com.vitta.vittaBackend.entity.Agendamento;
 import com.vitta.vittaBackend.enums.agendamento.AgendamentoStatus;
 import com.vitta.vittaBackend.enums.agendamento.TipoDeAlerta;
@@ -16,7 +16,7 @@ public class AgendamentoDTOResponse {
     private LocalDateTime horarioDoAgendamento;
     private TipoDeAlerta tipoDeAlerta;
     private AgendamentoStatus status;
-    private UsuarioResumoDTOResponse usuario;
+    private UserSummaryDTOResponse user;
     private TratamentoResumoDTOResponse tratamento;
     private MedicamentoHistoricoResumoDTOResponse historicoDoMedicamentoTomado;
 
@@ -33,8 +33,8 @@ public class AgendamentoDTOResponse {
         this.tipoDeAlerta = agendamentoEntity.getTipoDeAlerta();
         this.status = agendamentoEntity.getStatus();
 
-        if (agendamentoEntity.getUsuario() != null) {
-            this.usuario = new UsuarioResumoDTOResponse(agendamentoEntity.getUsuario());
+        if (agendamentoEntity.getUser() != null) {
+            this.user = UserSummaryDTOResponse.of(agendamentoEntity.getUser());
         }
 
         if (agendamentoEntity.getTratamento() != null) {
@@ -78,12 +78,12 @@ public class AgendamentoDTOResponse {
         this.status = status;
     }
 
-    public UsuarioResumoDTOResponse getUsuario() {
-        return usuario;
+    public UserSummaryDTOResponse getUser() {
+        return user;
     }
 
-    public void setUsuario(UsuarioResumoDTOResponse usuario) {
-        this.usuario = usuario;
+    public void setUser(UserSummaryDTOResponse user) {
+        this.user = user;
     }
 
     public TratamentoResumoDTOResponse getTratamento() {

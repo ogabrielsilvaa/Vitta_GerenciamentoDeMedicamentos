@@ -35,11 +35,11 @@ public class Medicamento {
 
     /**
      * O usuário ao qual este medicamento pertence.
-     * Relacionamento Muitos-para-Um com a entidade Usuario.
+     * Relacionamento Muitos-para-Um com a entidade User.
      */
     @ManyToOne
-    @JoinColumn(name = "usuario_id", referencedColumnName = "usuario_id")
-    private Usuario usuario;
+    @JoinColumn(name = "user_id")
+    private User user;
 
     public Integer getId() {
         return id;
@@ -97,11 +97,11 @@ public class Medicamento {
         this.tratamentos = tratamentos;
     }
 
-    public Usuario getUsuario() {
-        return usuario;
+    public User getUser() {
+        return user;
     }
 
-    public void setUsuario(Usuario usuario) {
-        this.usuario = usuario;
+    public void setUser(User user) {
+        this.user = user;
     }
 }

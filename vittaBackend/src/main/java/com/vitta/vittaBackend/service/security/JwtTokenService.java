@@ -19,36 +19,30 @@ public class JwtTokenService {
 
     private static final String ISSUER = "vitta-api";
 
+    /**
+     * Gera o JWT (HMAC256, emissor {@code vitta-api}, validade de 30 dias), com o e-mail no
+     * {@code subject} e o id do usuário na claim {@code userId}.
+     */
     public String generateToken(UserDetailsImpl user) {
         try {
-            // Define o algoritmo HMAC SHA256 para criar a assinatura do token passando a chave secreta definida
             Algorithm algorithm = Algorithm.HMAC256(SECRET_KEY);
             return JWT.create()
-                    .withIssuer(ISSUER) // Define o emissor do token
-                    .withIssuedAt(creationDate()) // Define a data de emissão do token
-                    .withExpiresAt(expirationDate()) // Define a data de expiração do token
-                    .withSubject(user.getUsername()) // Define o assunto do token (neste caso, o nome de usuário)
-                    .withClaim("userId", user.getUserId()) // registra o ID do usuario ao gerar o token
-                    .sign(algorithm); // Assina o token usando o algoritmo especificado
+                    .withIssuer(ISSUER)
+                    .withIssuedAt(creationDate())
+                    .withExpiresAt(expirationDate())
+                    .withSubject(user.getUsername())
+                    .withClaim("userId", user.getUserId())
+                    .sign(algorithm);
         } catch (JWTCreationException exception){
             throw new JWTCreationException("Erro ao gerar token.", exception);
         }
     }
 
-//    public String getSubjectFromToken(String token) {
-//        try {
-//            // Define o algoritmo HMAC SHA256 para verificar a assinatura do token passando a chave secreta definida
-//            Algorithm algorithm = Algorithm.HMAC256(SECRET_KEY);
-//            return JWT.require(algorithm)
-//                    .withIssuer(ISSUER) // Define o emissor do token
-//                    .build()
-//                    .verify(token) // Verifica a validade do token
-//                    .getSubject(); // Obtém o assunto (neste caso, o nome de usuário) do token
-//        } catch (JWTVerificationException exception){
-//            throw new JWTVerificationException("Token inválido ou expirado.");
-//        }
-//    }
-
+    /**
+     * Valida assinatura, emissor e validade do token e devolve a claim {@code userId}.
+     *
+     * @throws JWTVerificationException se o token for inválido ou estiver expirado
+     */
     public Integer getUserIdFromToken(String token) {
         try {
             Algorithm algorithm = Algorithm.HMAC256(SECRET_KEY);
