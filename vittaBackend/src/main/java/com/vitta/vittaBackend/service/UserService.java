@@ -13,6 +13,7 @@ import com.vitta.vittaBackend.exception.ConflictException;
 import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import com.vitta.vittaBackend.repository.UserRepository;
 import com.vitta.vittaBackend.repository.security.RoleRepository;
+import com.vitta.vittaBackend.service.security.RefreshTokenService;
 import com.vitta.vittaBackend.service.storage.PastaImagem;
 import com.vitta.vittaBackend.service.storage.StorageService;
 import org.slf4j.Logger;
@@ -25,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Regras da conta do usuário: cadastro (com reativação), perfil, senha, exclusão lógica e foto.
@@ -39,16 +41,19 @@ public class UserService {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final StorageService storageService;
+    private final RefreshTokenService refreshTokenService;
 
     public UserService(
             UserRepository userRepository,
             RoleRepository roleRepository,
             PasswordEncoder passwordEncoder,
-            StorageService storageService) {
+            StorageService storageService,
+            RefreshTokenService refreshTokenService) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
         this.storageService = storageService;
+        this.refreshTokenService = refreshTokenService;
     }
 
     /**
@@ -92,8 +97,12 @@ public class UserService {
         return toResponse(userRepository.save(user));
     }
 
-    /** @throws BusinessRuleException se a senha atual não conferir */
-    public void changePassword(Integer userId, UserPasswordUpdateDTORequest request) {
+    /**
+     * Troca a senha e encerra as outras sessões da conta; a sessão atual continua.
+     *
+     * @throws BusinessRuleException se a senha atual não conferir
+     */
+    public void changePassword(Integer userId, UUID currentSessionId, UserPasswordUpdateDTORequest request) {
         User user = findActive(userId);
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
@@ -102,13 +111,15 @@ public class UserService {
 
         user.setPassword(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
+        refreshTokenService.revokeAllExcept(userId, currentSessionId);
     }
 
-    /** Exclusão lógica: a conta fica {@code INACTIVE} e mantém dados e foto. */
+    /** Exclusão lógica: a conta fica {@code INACTIVE}, mantém dados e foto, e todas as sessões são encerradas. */
     public void deactivate(Integer userId) {
         User user = findActive(userId);
         user.setStatus(UserStatus.INACTIVE);
         userRepository.save(user);
+        refreshTokenService.revokeAll(userId);
     }
 
     /**

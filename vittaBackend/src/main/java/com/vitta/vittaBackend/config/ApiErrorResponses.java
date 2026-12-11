@@ -25,6 +25,7 @@ public final class ApiErrorResponses {
     public static final String VALIDATION = PREFIX + "ValidationError";
     public static final String UNAUTHORIZED = PREFIX + "Unauthorized";
     public static final String INVALID_CREDENTIALS = PREFIX + "InvalidCredentials";
+    public static final String SESSION_EXPIRED = PREFIX + "SessionExpired";
     public static final String EMAIL_IN_USE = PREFIX + "EmailInUse";
     public static final String WRONG_CURRENT_PASSWORD = PREFIX + "WrongCurrentPassword";
     public static final String PHOTO_MISSING = PREFIX + "PhotoMissing";
@@ -45,10 +46,12 @@ public final class ApiErrorResponses {
         add(components, VALIDATION, "Dados inválidos. O campo `errors` traz a mensagem de cada campo.",
                 problem(400, "Dados inválidos", "Alguns dados estão inválidos. Confira os campos e tente novamente.", "/api/users",
                         Map.of("phone", "Informe o telefone com DDD, por exemplo (11) 91234-5678.")));
-        add(components, UNAUTHORIZED, "Token ausente, inválido ou expirado, ou a conta do token não existe mais ou foi excluída.",
+        add(components, UNAUTHORIZED, "Token ausente, inválido ou expirado, sessão encerrada (logout, troca de senha) ou conta excluída.",
                 problem(401, "Não autenticado", "Sua sessão expirou ou você não está conectado. Entre na sua conta novamente.", "/api/users/me", null));
         add(components, INVALID_CREDENTIALS, "E-mail ou senha incorretos, ou conta excluída.",
                 problem(401, "Não autenticado", "E-mail ou senha incorretos.", "/api/auth/login", null));
+        add(components, SESSION_EXPIRED, "Refresh token inexistente, vencido, já usado ou de sessão encerrada, ou conta excluída. O app deve voltar para o login.",
+                problem(401, "Não autenticado", "Sua sessão expirou. Entre na sua conta novamente.", "/api/auth/refresh", null));
         add(components, EMAIL_IN_USE, "Já existe uma conta ativa com este e-mail.",
                 problem(409, "Conflito", "Já existe uma conta com este e-mail.", "/api/users", null));
         add(components, WRONG_CURRENT_PASSWORD, "A senha atual informada não confere.",
