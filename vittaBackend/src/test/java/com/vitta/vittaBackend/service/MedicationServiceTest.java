@@ -8,11 +8,11 @@ import com.vitta.vittaBackend.entity.Medication;
 import com.vitta.vittaBackend.entity.User;
 import com.vitta.vittaBackend.enums.GeneralStatus;
 import com.vitta.vittaBackend.enums.medication.UnitOfMeasure;
-import com.vitta.vittaBackend.enums.tratamento.TratamentoStatus;
+import com.vitta.vittaBackend.enums.treatment.TreatmentStatus;
 import com.vitta.vittaBackend.exception.ConflictException;
 import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import com.vitta.vittaBackend.repository.MedicationRepository;
-import com.vitta.vittaBackend.repository.TratamentoRepository;
+import com.vitta.vittaBackend.repository.TreatmentRepository;
 import com.vitta.vittaBackend.repository.UserRepository;
 import com.vitta.vittaBackend.service.storage.PastaImagem;
 import com.vitta.vittaBackend.service.storage.StorageService;
@@ -43,7 +43,7 @@ class MedicationServiceTest {
     private MedicationRepository medicationRepository;
 
     @Mock
-    private TratamentoRepository tratamentoRepository;
+    private TreatmentRepository treatmentRepository;
 
     @Mock
     private UserRepository userRepository;
@@ -213,7 +213,7 @@ class MedicationServiceTest {
     void shouldDeactivateMedication() {
         medication.setPhotoPublicId("vitta/dev/medications/abc");
         givenActiveMedication();
-        when(tratamentoRepository.existsByMedicationIdAndStatus(MEDICATION_ID, TratamentoStatus.ATIVO)).thenReturn(false);
+        when(treatmentRepository.existsByMedicationIdAndStatus(MEDICATION_ID, TreatmentStatus.ACTIVE)).thenReturn(false);
 
         medicationService.delete(MEDICATION_ID, USER_ID);
 
@@ -227,7 +227,7 @@ class MedicationServiceTest {
     @DisplayName("Não deve excluir medicamento que está em tratamento ativo")
     void shouldRejectDeleteWhenInActiveTreatment() {
         givenActiveMedication();
-        when(tratamentoRepository.existsByMedicationIdAndStatus(MEDICATION_ID, TratamentoStatus.ATIVO)).thenReturn(true);
+        when(treatmentRepository.existsByMedicationIdAndStatus(MEDICATION_ID, TreatmentStatus.ACTIVE)).thenReturn(true);
 
         ConflictException ex = assertThrows(ConflictException.class,
                 () -> medicationService.delete(MEDICATION_ID, USER_ID));
@@ -317,14 +317,14 @@ class MedicationServiceTest {
     }
 
     @Test
-    @DisplayName("Resumo traz id, nome e URL da foto; sem medicamento, devolve null")
+    @DisplayName("Resumo traz id, nome, unidade e URL da foto; sem medicamento, devolve null")
     void shouldBuildSummary() {
         medication.setPhotoPublicId("vitta/dev/medications/abc");
         when(storageService.gerarUrlExibicao("vitta/dev/medications/abc")).thenReturn("https://url/abc");
 
         MedicationSummaryDTOResponse summary = medicationService.toSummary(medication);
 
-        assertEquals(new MedicationSummaryDTOResponse(MEDICATION_ID, "Losartana", "https://url/abc"), summary);
+        assertEquals(new MedicationSummaryDTOResponse(MEDICATION_ID, "Losartana", medication.getUnitOfMeasure(), "https://url/abc"), summary);
         assertNull(medicationService.toSummary(null));
     }
 }

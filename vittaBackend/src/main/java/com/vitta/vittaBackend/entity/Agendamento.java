@@ -2,7 +2,7 @@ package com.vitta.vittaBackend.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.vitta.vittaBackend.enums.agendamento.AgendamentoStatus;
-import com.vitta.vittaBackend.enums.agendamento.TipoDeAlerta;
+import com.vitta.vittaBackend.enums.AlertType;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -20,7 +20,7 @@ public class Agendamento {
     private LocalDateTime horarioDoAgendamento;
 
     @Column(name = "agendamento_tipo_de_alerta")
-    private TipoDeAlerta tipoDeAlerta;
+    private AlertType tipoDeAlerta;
 
     @Column(name = "agendamento_status")
     private AgendamentoStatus status = AgendamentoStatus.PENDENTE;
@@ -29,11 +29,10 @@ public class Agendamento {
     @OneToOne(mappedBy = "agendamento", cascade = CascadeType.ALL)
     private MedicamentoHistorico medicamentoHistorico;
 
-    //isso aki é para enviar a tabela Agendamento para Tratamento
     @ManyToOne
-    @JoinColumn(name = "tratamento_id", referencedColumnName = "tratamento_id")
+    @JoinColumn(name = "treatment_id")
     @JsonIgnore
-    private Tratamento tratamento;
+    private Treatment treatment;
 
     /**
      * O usuário ao qual este agendamento pertence.
@@ -59,11 +58,11 @@ public class Agendamento {
         this.horarioDoAgendamento = horarioDoAgendamento;
     }
 
-    public TipoDeAlerta getTipoDeAlerta() {
+    public AlertType getTipoDeAlerta() {
         return tipoDeAlerta;
     }
 
-    public void setTipoDeAlerta(TipoDeAlerta tipoDeAlerta) {
+    public void setTipoDeAlerta(AlertType tipoDeAlerta) {
         this.tipoDeAlerta = tipoDeAlerta;
     }
 
@@ -83,12 +82,12 @@ public class Agendamento {
         this.medicamentoHistorico = medicamentoHistorico;
     }
 
-    public Tratamento getTratamento() {
-        return tratamento;
+    public Treatment getTreatment() {
+        return treatment;
     }
 
-    public void setTratamento(Tratamento tratamento) {
-        this.tratamento = tratamento;
+    public void setTreatment(Treatment treatment) {
+        this.treatment = treatment;
     }
 
     public User getUser() {

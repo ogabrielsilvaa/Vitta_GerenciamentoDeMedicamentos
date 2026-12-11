@@ -2,7 +2,7 @@ package com.vitta.vittaBackend.dto.response.agendamento;
 
 import com.vitta.vittaBackend.entity.Agendamento;
 import com.vitta.vittaBackend.enums.agendamento.AgendamentoStatus;
-import com.vitta.vittaBackend.enums.agendamento.TipoDeAlerta;
+import com.vitta.vittaBackend.enums.AlertType;
 
 import java.time.LocalDateTime;
 
@@ -10,7 +10,7 @@ public class AgendamentoResumoDTOResponse {
 
     private Integer id;
     private LocalDateTime horarioDoAgendamento;
-    private TipoDeAlerta tipoDeAlerta;
+    private AlertType tipoDeAlerta;
     private AgendamentoStatus status;
 
     public AgendamentoResumoDTOResponse() {
@@ -44,11 +44,11 @@ public class AgendamentoResumoDTOResponse {
         this.horarioDoAgendamento = horarioDoAgendamento;
     }
 
-    public TipoDeAlerta getTipoDeAlerta() {
+    public AlertType getTipoDeAlerta() {
         return tipoDeAlerta;
     }
 
-    public void setTipoDeAlerta(TipoDeAlerta tipoDeAlerta) {
+    public void setTipoDeAlerta(AlertType tipoDeAlerta) {
         this.tipoDeAlerta = tipoDeAlerta;
     }
 

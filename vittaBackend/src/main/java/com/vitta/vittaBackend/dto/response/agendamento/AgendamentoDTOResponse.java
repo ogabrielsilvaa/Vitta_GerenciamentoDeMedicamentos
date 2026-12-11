@@ -1,13 +1,13 @@
 package com.vitta.vittaBackend.dto.response.agendamento;
 
 import com.vitta.vittaBackend.dto.response.medicamentoHistorico.MedicamentoHistoricoResumoDTOResponse;
-import com.vitta.vittaBackend.dto.response.tratamento.TratamentoResumoDTOResponse;
+import com.vitta.vittaBackend.dto.response.treatment.TreatmentSummaryDTOResponse;
 import com.vitta.vittaBackend.dto.response.user.UserSummaryDTOResponse;
 import com.vitta.vittaBackend.dto.response.medication.MedicationSummaryDTOResponse;
 import com.vitta.vittaBackend.entity.Agendamento;
 import com.vitta.vittaBackend.entity.Medication;
 import com.vitta.vittaBackend.enums.agendamento.AgendamentoStatus;
-import com.vitta.vittaBackend.enums.agendamento.TipoDeAlerta;
+import com.vitta.vittaBackend.enums.AlertType;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -17,10 +17,10 @@ public class AgendamentoDTOResponse {
 
     private Integer id;
     private LocalDateTime horarioDoAgendamento;
-    private TipoDeAlerta tipoDeAlerta;
+    private AlertType tipoDeAlerta;
     private AgendamentoStatus status;
     private UserSummaryDTOResponse user;
-    private TratamentoResumoDTOResponse tratamento;
+    private TreatmentSummaryDTOResponse treatment;
     private MedicamentoHistoricoResumoDTOResponse historicoDoMedicamentoTomado;
 
     public AgendamentoDTOResponse() {
@@ -41,8 +41,8 @@ public class AgendamentoDTOResponse {
             this.user = UserSummaryDTOResponse.of(agendamentoEntity.getUser());
         }
 
-        if (agendamentoEntity.getTratamento() != null) {
-            this.tratamento = new TratamentoResumoDTOResponse(agendamentoEntity.getTratamento(), toMedicationSummary);
+        if (agendamentoEntity.getTreatment() != null) {
+            this.treatment = TreatmentSummaryDTOResponse.of(agendamentoEntity.getTreatment(), toMedicationSummary.apply(agendamentoEntity.getTreatment().getMedication()));
         }
 
         if (agendamentoEntity.getMedicamentoHistorico() != null) {
@@ -66,11 +66,11 @@ public class AgendamentoDTOResponse {
         this.horarioDoAgendamento = horarioDoAgendamento;
     }
 
-    public TipoDeAlerta getTipoDeAlerta() {
+    public AlertType getTipoDeAlerta() {
         return tipoDeAlerta;
     }
 
-    public void setTipoDeAlerta(TipoDeAlerta tipoDeAlerta) {
+    public void setTipoDeAlerta(AlertType tipoDeAlerta) {
         this.tipoDeAlerta = tipoDeAlerta;
     }
 
@@ -90,12 +90,12 @@ public class AgendamentoDTOResponse {
         this.user = user;
     }
 
-    public TratamentoResumoDTOResponse getTratamento() {
-        return tratamento;
+    public TreatmentSummaryDTOResponse getTreatment() {
+        return treatment;
     }
 
-    public void setTratamento(TratamentoResumoDTOResponse tratamento) {
-        this.tratamento = tratamento;
+    public void setTreatment(TreatmentSummaryDTOResponse treatment) {
+        this.treatment = treatment;
     }
 
     public MedicamentoHistoricoResumoDTOResponse getHistoricoDoMedicamentoTomado() {

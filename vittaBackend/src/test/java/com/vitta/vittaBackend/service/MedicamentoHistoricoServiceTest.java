@@ -55,7 +55,7 @@ class MedicamentoHistoricoServiceTest {
     private User userMock;
     private MedicamentoHistorico historicoMock;
     private Agendamento agendamentoMock;
-    private Tratamento tratamentoMock;
+    private Treatment treatmentMock;
     private Medication medicationMock;
 
     /**
@@ -76,14 +76,14 @@ class MedicamentoHistoricoServiceTest {
         medicationMock.setId(10);
         medicationMock.setName("Paracetamol");
 
-        tratamentoMock = new Tratamento();
-        tratamentoMock.setId(20);
-        tratamentoMock.setNome("Tratamento Gripe");
-        tratamentoMock.setMedication(medicationMock);
+        treatmentMock = new Treatment();
+        treatmentMock.setId(20);
+        treatmentMock.setName("Tratamento Gripe");
+        treatmentMock.setMedication(medicationMock);
 
         agendamentoMock = new Agendamento();
         agendamentoMock.setId(30);
-        agendamentoMock.setTratamento(tratamentoMock);
+        agendamentoMock.setTreatment(treatmentMock);
         agendamentoMock.setUser(userMock);
 
         historicoMock = new MedicamentoHistorico();

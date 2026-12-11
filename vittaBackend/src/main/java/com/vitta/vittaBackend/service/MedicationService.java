@@ -6,11 +6,11 @@ import com.vitta.vittaBackend.dto.response.medication.MedicationDTOResponse;
 import com.vitta.vittaBackend.dto.response.medication.MedicationSummaryDTOResponse;
 import com.vitta.vittaBackend.entity.Medication;
 import com.vitta.vittaBackend.enums.GeneralStatus;
-import com.vitta.vittaBackend.enums.tratamento.TratamentoStatus;
+import com.vitta.vittaBackend.enums.treatment.TreatmentStatus;
 import com.vitta.vittaBackend.exception.ConflictException;
 import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import com.vitta.vittaBackend.repository.MedicationRepository;
-import com.vitta.vittaBackend.repository.TratamentoRepository;
+import com.vitta.vittaBackend.repository.TreatmentRepository;
 import com.vitta.vittaBackend.repository.UserRepository;
 import com.vitta.vittaBackend.service.storage.PastaImagem;
 import com.vitta.vittaBackend.service.storage.StorageService;
@@ -31,17 +31,17 @@ public class MedicationService {
     private static final Logger log = LoggerFactory.getLogger(MedicationService.class);
 
     private final MedicationRepository medicationRepository;
-    private final TratamentoRepository tratamentoRepository;
+    private final TreatmentRepository treatmentRepository;
     private final UserRepository userRepository;
     private final StorageService storageService;
 
     public MedicationService(
             MedicationRepository medicationRepository,
-            TratamentoRepository tratamentoRepository,
+            TreatmentRepository treatmentRepository,
             UserRepository userRepository,
             StorageService storageService) {
         this.medicationRepository = medicationRepository;
-        this.tratamentoRepository = tratamentoRepository;
+        this.treatmentRepository = treatmentRepository;
         this.userRepository = userRepository;
         this.storageService = storageService;
     }
@@ -111,7 +111,7 @@ public class MedicationService {
     public void delete(Integer medicationId, Integer userId) {
         Medication medication = findActive(medicationId, userId);
 
-        if (tratamentoRepository.existsByMedicationIdAndStatus(medicationId, TratamentoStatus.ATIVO)) {
+        if (treatmentRepository.existsByMedicationIdAndStatus(medicationId, TreatmentStatus.ACTIVE)) {
             throw new ConflictException("Este medicamento está em um tratamento ativo. Encerre ou exclua o tratamento antes de excluir o medicamento.");
         }
 
