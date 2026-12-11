@@ -2,7 +2,8 @@ package com.vitta.vittaBackend.controller;
 
 import com.vitta.vittaBackend.config.ApiErrorResponses;
 import com.vitta.vittaBackend.dto.request.auth.LoginDTORequest;
-import com.vitta.vittaBackend.dto.response.auth.LoginDTOResponse;
+import com.vitta.vittaBackend.dto.request.auth.RefreshTokenDTORequest;
+import com.vitta.vittaBackend.dto.response.auth.AuthDTOResponse;
 import com.vitta.vittaBackend.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/auth")
-@Tag(name = "Autenticação", description = "Login e sessão.")
+@Tag(name = "Autenticação", description = "Login, renovação e encerramento da sessão.")
 public class AuthController {
 
     private final AuthService authService;
@@ -32,14 +33,39 @@ public class AuthController {
 
     @PostMapping("/login")
     @SecurityRequirements
-    @Operation(summary = "Entrar", description = "Recebe e-mail e senha e devolve o token JWT (válido por 30 dias) com os dados do usuário. Envie o token no header `Authorization: Bearer <token>`.")
+    @Operation(summary = "Entrar", description = "Recebe e-mail e senha e abre uma sessão: devolve o access token (header `Authorization: Bearer <token>`), o refresh token e os dados do usuário.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Login feito.",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = LoginDTOResponse.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = AuthDTOResponse.class))),
             @ApiResponse(responseCode = "400", ref = ApiErrorResponses.VALIDATION),
             @ApiResponse(responseCode = "401", ref = ApiErrorResponses.INVALID_CREDENTIALS)
     })
-    public ResponseEntity<LoginDTOResponse> login(@RequestBody @Valid LoginDTORequest request) {
+    public ResponseEntity<AuthDTOResponse> login(@RequestBody @Valid LoginDTORequest request) {
         return ResponseEntity.ok(authService.login(request));
+    }
+
+    @PostMapping("/refresh")
+    @SecurityRequirements
+    @Operation(summary = "Renovar a sessão", description = "Troca o refresh token por um novo par de tokens. O refresh token enviado deixa de valer; reenviá-lo encerra todas as sessões da conta. Faça uma renovação por vez.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Sessão renovada.",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = AuthDTOResponse.class))),
+            @ApiResponse(responseCode = "400", ref = ApiErrorResponses.VALIDATION),
+            @ApiResponse(responseCode = "401", ref = ApiErrorResponses.SESSION_EXPIRED)
+    })
+    public ResponseEntity<AuthDTOResponse> refresh(@RequestBody @Valid RefreshTokenDTORequest request) {
+        return ResponseEntity.ok(authService.refresh(request.refreshToken()));
+    }
+
+    @PostMapping("/logout")
+    @SecurityRequirements
+    @Operation(summary = "Sair", description = "Encerra a sessão do refresh token; o access token dela também deixa de valer. Responde 204 mesmo se a sessão já estiver encerrada.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Sessão encerrada."),
+            @ApiResponse(responseCode = "400", ref = ApiErrorResponses.VALIDATION)
+    })
+    public ResponseEntity<Void> logout(@RequestBody @Valid RefreshTokenDTORequest request) {
+        authService.logout(request.refreshToken());
+        return ResponseEntity.noContent().build();
     }
 }

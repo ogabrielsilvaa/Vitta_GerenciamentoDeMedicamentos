@@ -7,19 +7,33 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
-/** Adapta {@link User} ao Spring Security; só conta {@code ACTIVE} fica habilitada. */
+/**
+ * Adapta {@link User} ao Spring Security; só conta {@code ACTIVE} fica habilitada.
+ * Nas requisições autenticadas por token, {@code sessionId} é a sessão do access token (nulo no login).
+ */
 public class UserDetailsImpl implements UserDetails {
 
     private final User user;
+    private final UUID sessionId;
 
     public UserDetailsImpl(User user) {
+        this(user, null);
+    }
+
+    public UserDetailsImpl(User user, UUID sessionId) {
         this.user = user;
+        this.sessionId = sessionId;
     }
 
     public User getUser() {
         return user;
+    }
+
+    public UUID getSessionId() {
+        return sessionId;
     }
 
     @Override

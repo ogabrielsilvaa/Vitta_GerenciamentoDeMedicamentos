@@ -1,7 +1,6 @@
 package com.vitta.vittaBackend.security;
 
 import com.vitta.vittaBackend.exception.ProblemDetailSecurityHandler;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -25,11 +24,15 @@ import java.util.List;
 @EnableWebSecurity
 public class SecurityConfiguration {
 
-    @Autowired
-    private UserAuthenticationFilter userAuthenticationFilter;
+    private final UserAuthenticationFilter userAuthenticationFilter;
+    private final ProblemDetailSecurityHandler problemDetailSecurityHandler;
 
-    @Autowired
-    private ProblemDetailSecurityHandler problemDetailSecurityHandler;
+    public SecurityConfiguration(
+            UserAuthenticationFilter userAuthenticationFilter,
+            ProblemDetailSecurityHandler problemDetailSecurityHandler) {
+        this.userAuthenticationFilter = userAuthenticationFilter;
+        this.problemDetailSecurityHandler = problemDetailSecurityHandler;
+    }
 
     private static final String[] SWAGGER_ENDPOINTS = {
             "/swagger-ui/**",
@@ -62,7 +65,7 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(SWAGGER_ENDPOINTS).permitAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/users", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/users", "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex

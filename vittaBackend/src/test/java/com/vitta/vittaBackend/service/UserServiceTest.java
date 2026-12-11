@@ -13,6 +13,7 @@ import com.vitta.vittaBackend.exception.ConflictException;
 import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import com.vitta.vittaBackend.repository.UserRepository;
 import com.vitta.vittaBackend.repository.security.RoleRepository;
+import com.vitta.vittaBackend.service.security.RefreshTokenService;
 import com.vitta.vittaBackend.service.storage.PastaImagem;
 import com.vitta.vittaBackend.service.storage.StorageService;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +30,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -48,6 +50,11 @@ class UserServiceTest {
 
     @Mock
     private StorageService storageService;
+
+    @Mock
+    private RefreshTokenService refreshTokenService;
+
+    private static final UUID SESSION_ID = UUID.fromString("7f8e9d0c-1b2a-4c3d-9e8f-0a1b2c3d4e5f");
 
     @InjectMocks
     private UserService userService;
@@ -167,32 +174,34 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("Deve trocar a senha quando a senha atual confere")
-    void shouldChangePassword() {
+    @DisplayName("Deve trocar a senha e encerrar só as outras sessões")
+    void shouldChangePasswordAndRevokeOtherSessions() {
         givenActiveUser();
         when(passwordEncoder.matches("senhaAtual", "hashAtual")).thenReturn(true);
         when(passwordEncoder.encode("novaSenha123")).thenReturn("hashNovo");
 
-        userService.changePassword(1, new UserPasswordUpdateDTORequest("senhaAtual", "novaSenha123"));
+        userService.changePassword(1, SESSION_ID, new UserPasswordUpdateDTORequest("senhaAtual", "novaSenha123"));
 
         assertEquals("hashNovo", user.getPassword());
         verify(userRepository).save(user);
+        verify(refreshTokenService).revokeAllExcept(1, SESSION_ID);
     }
 
     @Test
-    @DisplayName("Deve recusar troca de senha com senha atual errada")
+    @DisplayName("Deve recusar troca de senha com senha atual errada, sem encerrar sessões")
     void shouldRejectChangePasswordWithWrongCurrent() {
         givenActiveUser();
         when(passwordEncoder.matches("errada", "hashAtual")).thenReturn(false);
 
         assertThrows(BusinessRuleException.class,
-                () -> userService.changePassword(1, new UserPasswordUpdateDTORequest("errada", "novaSenha123")));
+                () -> userService.changePassword(1, SESSION_ID, new UserPasswordUpdateDTORequest("errada", "novaSenha123")));
         assertEquals("hashAtual", user.getPassword());
         verify(userRepository, never()).save(any(User.class));
+        verifyNoInteractions(refreshTokenService);
     }
 
     @Test
-    @DisplayName("Deve inativar a conta mantendo a foto")
+    @DisplayName("Deve inativar a conta mantendo a foto e encerrar todas as sessões")
     void shouldDeactivateAccountKeepingPhoto() {
         user.setPhotoPublicId("vitta/dev/users/abc");
         givenActiveUser();
@@ -203,6 +212,7 @@ class UserServiceTest {
         assertEquals("vitta/dev/users/abc", user.getPhotoPublicId());
         verify(userRepository).save(user);
         verify(storageService, never()).excluirImagem(any());
+        verify(refreshTokenService).revokeAll(1);
     }
 
     @Test

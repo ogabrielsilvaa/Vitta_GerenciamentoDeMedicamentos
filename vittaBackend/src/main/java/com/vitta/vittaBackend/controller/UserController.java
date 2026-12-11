@@ -76,7 +76,7 @@ public class UserController {
     }
 
     @DeleteMapping("/me")
-    @Operation(summary = "Excluir minha conta", description = "Exclusão lógica: a conta fica inativa e o token deixa de valer. Um novo cadastro com o mesmo e-mail reativa a conta.")
+    @Operation(summary = "Excluir minha conta", description = "Exclusão lógica: a conta fica inativa e todas as sessões são encerradas. Um novo cadastro com o mesmo e-mail reativa a conta.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Conta excluída."),
             @ApiResponse(responseCode = "401", ref = ApiErrorResponses.UNAUTHORIZED)
@@ -87,7 +87,7 @@ public class UserController {
     }
 
     @PatchMapping("/me/password")
-    @Operation(summary = "Trocar minha senha", description = "Exige a senha atual. O token atual continua valendo.")
+    @Operation(summary = "Trocar minha senha", description = "Exige a senha atual. A sessão atual continua; as dos outros aparelhos são encerradas.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Senha trocada."),
             @ApiResponse(responseCode = "400", ref = ApiErrorResponses.VALIDATION),
@@ -97,7 +97,7 @@ public class UserController {
     public ResponseEntity<Void> changePassword(
             @RequestBody @Valid UserPasswordUpdateDTORequest request,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        userService.changePassword(userDetails.getUserId(), request);
+        userService.changePassword(userDetails.getUserId(), userDetails.getSessionId(), request);
         return ResponseEntity.noContent().build();
     }
 
