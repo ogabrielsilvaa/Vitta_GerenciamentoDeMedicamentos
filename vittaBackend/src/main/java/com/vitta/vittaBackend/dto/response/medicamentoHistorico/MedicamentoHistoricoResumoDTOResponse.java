@@ -1,7 +1,7 @@
 package com.vitta.vittaBackend.dto.response.medicamentoHistorico;
 
 import com.vitta.vittaBackend.entity.MedicamentoHistorico;
-import com.vitta.vittaBackend.enums.GeralStatus;
+import com.vitta.vittaBackend.enums.GeneralStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -11,7 +11,7 @@ public class MedicamentoHistoricoResumoDTOResponse {
     private LocalDateTime horaDoUso;
     private BigDecimal doseTomada;
     private String observacao;
-    private GeralStatus historicoStatus;
+    private GeneralStatus historicoStatus;
 
     public MedicamentoHistoricoResumoDTOResponse() {
     }
@@ -56,11 +56,11 @@ public class MedicamentoHistoricoResumoDTOResponse {
         this.observacao = observacao;
     }
 
-    public GeralStatus getHistoricoStatus() {
+    public GeneralStatus getHistoricoStatus() {
         return historicoStatus;
     }
 
-    public void setHistoricoStatus(GeralStatus historicoStatus) {
+    public void setHistoricoStatus(GeneralStatus historicoStatus) {
         this.historicoStatus = historicoStatus;
     }
 }

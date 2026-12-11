@@ -1,10 +1,12 @@
 package com.vitta.vittaBackend.dto.response.tratamento;
 
-import com.vitta.vittaBackend.dto.response.medicamento.MedicamentoResumoDTOResponse;
+import com.vitta.vittaBackend.dto.response.medication.MedicationSummaryDTOResponse;
+import com.vitta.vittaBackend.entity.Medication;
 import com.vitta.vittaBackend.entity.Tratamento;
 import com.vitta.vittaBackend.enums.tratamento.TratamentoStatus;
 
 import java.time.LocalDate;
+import java.util.function.Function;
 
 /**
  * DTO para representar uma visão simplificada de um Tratamento.
@@ -40,20 +42,21 @@ public class TratamentoResumoDTOResponse {
     /**
      * Objeto resumido do medicamento associado a este tratamento.
      */
-    private MedicamentoResumoDTOResponse medicamento;
+    private MedicationSummaryDTOResponse medication;
 
     /**
      * Construtor de mapeamento a partir da entidade Tratamento.
      * @param tratamentoEntity A entidade vinda do banco de dados.
+     * @param toMedicationSummary Monta o resumo do medicamento (com a URL assinada da foto).
      */
-    public TratamentoResumoDTOResponse(Tratamento tratamentoEntity) {
+    public TratamentoResumoDTOResponse(Tratamento tratamentoEntity, Function<Medication, MedicationSummaryDTOResponse> toMedicationSummary) {
         this.id = tratamentoEntity.getId();
         this.nome = tratamentoEntity.getNome();
         this.dataDeInicio = tratamentoEntity.getDataDeInicio();
         this.dataDeTermino = tratamentoEntity.getDataDeTermino();
         this.status = tratamentoEntity.getStatus();
-        if (tratamentoEntity.getMedicamento() != null) {
-            this.medicamento = new MedicamentoResumoDTOResponse(tratamentoEntity.getMedicamento());
+        if (tratamentoEntity.getMedication() != null) {
+            this.medication = toMedicationSummary.apply(tratamentoEntity.getMedication());
         }
     }
 
@@ -97,11 +100,11 @@ public class TratamentoResumoDTOResponse {
         this.status = status;
     }
 
-    public MedicamentoResumoDTOResponse getMedicamento() {
-        return medicamento;
+    public MedicationSummaryDTOResponse getMedication() {
+        return medication;
     }
 
-    public void setMedicamento(MedicamentoResumoDTOResponse medicamento) {
-        this.medicamento = medicamento;
+    public void setMedication(MedicationSummaryDTOResponse medication) {
+        this.medication = medication;
     }
 }

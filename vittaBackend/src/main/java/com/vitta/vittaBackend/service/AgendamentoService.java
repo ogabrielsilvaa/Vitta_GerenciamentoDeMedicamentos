@@ -6,7 +6,6 @@ import com.vitta.vittaBackend.dto.request.medicamentoHistorico.RegistrarUsoDTORe
 import com.vitta.vittaBackend.dto.response.agenda.AgendaDoDiaDTOResponse;
 import com.vitta.vittaBackend.dto.response.agendamento.AgendamentoDTOResponse;
 import com.vitta.vittaBackend.dto.response.agendamento.AgendamentoResumoDTOResponse;
-import com.vitta.vittaBackend.dto.response.medicamento.MedicamentoResumoDTOResponse;
 import com.vitta.vittaBackend.dto.response.medicamentoHistorico.MedicamentoHistoricoDTOResponse;
 import com.vitta.vittaBackend.entity.Agendamento;
 import com.vitta.vittaBackend.entity.MedicamentoHistorico;
@@ -17,7 +16,6 @@ import com.vitta.vittaBackend.enums.agendamento.AgendamentoStatus;
 import com.vitta.vittaBackend.enums.agendamento.TipoDeAlerta;
 import com.vitta.vittaBackend.enums.tratamento.TratamentoStatus;
 import com.vitta.vittaBackend.repository.AgendamentoRepository;
-import com.vitta.vittaBackend.entity.Medicamento;
 import com.vitta.vittaBackend.repository.TratamentoRepository;
 import com.vitta.vittaBackend.repository.UserRepository;
 import com.vitta.vittaBackend.exception.BusinessRuleException;
@@ -43,17 +41,20 @@ public class AgendamentoService {
     private final TratamentoRepository tratamentoRepository;
     private static final Logger logger = LoggerFactory.getLogger(AgendamentoService.class);
     private final TratamentoService tratamentoService;
+    private final MedicationService medicationService;
 
     public AgendamentoService(
             AgendamentoRepository agendamentoRepository,
             UserRepository userRepository,
             TratamentoRepository tratamentoRepository,
-            @Lazy TratamentoService tratamentoService
+            @Lazy TratamentoService tratamentoService,
+            MedicationService medicationService
     ) {
         this.agendamentoRepository = agendamentoRepository;
         this.userRepository = userRepository;
         this.tratamentoRepository = tratamentoRepository;
         this.tratamentoService = tratamentoService;
+        this.medicationService = medicationService;
     }
 
     /**
@@ -72,7 +73,7 @@ public class AgendamentoService {
 
         return agendamentoRepository.listarAgendamentosAtivos(userId, inicioIntervalo, fimIntervalo)
                 .stream()
-                .map(AgendamentoDTOResponse::new)
+                .map(agendamento -> new AgendamentoDTOResponse(agendamento, medicationService::toSummary))
                 .collect(Collectors.toList());
     }
 
@@ -84,7 +85,7 @@ public class AgendamentoService {
      */
     public AgendamentoDTOResponse listarAgendamentoPorId(Integer agendamentoId, Integer userId) {
         Agendamento agendamento = validarAgendamento(agendamentoId, userId);
-        return new AgendamentoDTOResponse(agendamento);
+        return new AgendamentoDTOResponse(agendamento, medicationService::toSummary);
     }
 
     /**
@@ -107,7 +108,7 @@ public class AgendamentoService {
         List<Agendamento> agendamentosDoTratamento = agendamentoRepository.findAllByTratamentoIdAndUserId(tratamentoId, userId);
 
         return agendamentosDoTratamento.stream()
-                .map(AgendamentoDTOResponse::new)
+                .map(agendamento -> new AgendamentoDTOResponse(agendamento, medicationService::toSummary))
                 .collect(Collectors.toList());
     }
 
@@ -166,7 +167,7 @@ public class AgendamentoService {
         agendamento.setUser(user);
 
         Agendamento agendamentoSalvo = agendamentoRepository.save(agendamento);
-        return new AgendamentoDTOResponse(agendamentoSalvo);
+        return new AgendamentoDTOResponse(agendamentoSalvo, medicationService::toSummary);
     }
 
     /**
@@ -196,7 +197,7 @@ public class AgendamentoService {
             }
 
             Agendamento agendamentoRecebido = agendamentoRepository.save(agendamentoBuscado);
-            return new AgendamentoDTOResponse(agendamentoRecebido);
+            return new AgendamentoDTOResponse(agendamentoRecebido, medicationService::toSummary);
     }
 
     /**
@@ -484,8 +485,8 @@ public class AgendamentoService {
             dto.setAgendamento(new AgendamentoResumoDTOResponse(historico.getAgendamento()));
         }
 
-        if (historico.getAgendamento() != null && historico.getAgendamento().getTratamento().getMedicamento() != null) {
-            dto.setMedicamento(new MedicamentoResumoDTOResponse(historico.getAgendamento().getTratamento().getMedicamento()));
+        if (historico.getAgendamento() != null && historico.getAgendamento().getTratamento().getMedication() != null) {
+            dto.setMedication(medicationService.toSummary(historico.getAgendamento().getTratamento().getMedication()));
         }
 
         return dto;
@@ -498,13 +499,12 @@ public class AgendamentoService {
         agendaDoDiaDTOResponse.setHorario(agendamento.getHorarioDoAgendamento());
         agendaDoDiaDTOResponse.setStatusDoAgendamento(agendamento.getStatus());
 
-        //acessa o objeto Medicamento relacionado para pegar os dados dele
-        agendaDoDiaDTOResponse.setNomeMedicamento(agendamento.getTratamento().getMedicamento().getNome());
+        agendaDoDiaDTOResponse.setNomeMedicamento(agendamento.getTratamento().getMedication().getName());
         agendaDoDiaDTOResponse.setDosagem(agendamento.getTratamento().getDosagem());
         agendaDoDiaDTOResponse.setInstrucoes(agendamento.getTratamento().getInstrucoes());
 
         if (agendamento.getMedicamentoHistorico() != null) {
-            agendaDoDiaDTOResponse.setHistorico(new MedicamentoHistoricoDTOResponse(agendamento.getMedicamentoHistorico()));
+            agendaDoDiaDTOResponse.setHistorico(new MedicamentoHistoricoDTOResponse(agendamento.getMedicamentoHistorico(), medicationService::toSummary));
         }
 
         return agendaDoDiaDTOResponse;

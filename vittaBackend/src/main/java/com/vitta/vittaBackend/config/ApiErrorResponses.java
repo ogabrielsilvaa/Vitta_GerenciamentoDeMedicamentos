@@ -31,6 +31,9 @@ public final class ApiErrorResponses {
     public static final String PHOTO_MISSING = PREFIX + "PhotoMissing";
     public static final String PHOTO_TOO_LARGE = PREFIX + "PhotoTooLarge";
     public static final String PHOTO_UNSUPPORTED = PREFIX + "PhotoUnsupported";
+    public static final String MEDICATION_NOT_FOUND = PREFIX + "MedicationNotFound";
+    public static final String MEDICATION_NAME_IN_USE = PREFIX + "MedicationNameInUse";
+    public static final String MEDICATION_IN_ACTIVE_TREATMENT = PREFIX + "MedicationInActiveTreatment";
 
     private static final String PROBLEM_SCHEMA = "ProblemDetail";
     private static final String PROBLEM_JSON = "application/problem+json";
@@ -56,6 +59,12 @@ public final class ApiErrorResponses {
                 problem(409, "Conflito", "Já existe uma conta com este e-mail.", "/api/users", null));
         add(components, WRONG_CURRENT_PASSWORD, "A senha atual informada não confere.",
                 problem(422, "Operação não permitida", "A senha atual está incorreta.", "/api/users/me/password", null));
+        add(components, MEDICATION_NOT_FOUND, "O medicamento não existe, foi excluído ou é de outro usuário.",
+                problem(404, "Não encontrado", "Medicamento não encontrado.", "/api/medications/1", null));
+        add(components, MEDICATION_NAME_IN_USE, "Já existe outro medicamento ativo do usuário com este nome (sem diferenciar maiúsculas).",
+                problem(409, "Conflito", "Você já tem um medicamento com este nome.", "/api/medications", null));
+        add(components, MEDICATION_IN_ACTIVE_TREATMENT, "O medicamento está em um tratamento ativo.",
+                problem(409, "Conflito", "Este medicamento está em um tratamento ativo. Encerre ou exclua o tratamento antes de excluir o medicamento.", "/api/medications/1", null));
         add(components, PHOTO_MISSING, "O arquivo enviado está vazio.",
                 problem(422, "Operação não permitida", "Nenhuma foto foi enviada.", "/api/users/me/photo", null));
         add(components, PHOTO_TOO_LARGE, "Foto acima de 5 MB.",

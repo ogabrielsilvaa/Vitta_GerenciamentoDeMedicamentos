@@ -1,0 +1,21 @@
+package com.vitta.vittaBackend.dto.response.medication;
+
+import com.vitta.vittaBackend.entity.Medication;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+/** Resumo do medicamento usado dentro das respostas de tratamento, agendamento e histórico. */
+public record MedicationSummaryDTOResponse(
+        @Schema(example = "1")
+        Integer id,
+
+        @Schema(example = "Losartana")
+        String name,
+
+        @Schema(description = "URL assinada da foto, gerada a cada resposta (não guardar). `null` sem foto.", nullable = true)
+        String photoUrl
+) {
+
+    public static MedicationSummaryDTOResponse of(Medication medication, String photoUrl) {
+        return new MedicationSummaryDTOResponse(medication.getId(), medication.getName(), photoUrl);
+    }
+}

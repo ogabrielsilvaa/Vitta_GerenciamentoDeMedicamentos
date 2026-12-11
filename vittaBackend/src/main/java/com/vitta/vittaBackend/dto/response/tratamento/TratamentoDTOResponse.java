@@ -1,7 +1,8 @@
 package com.vitta.vittaBackend.dto.response.tratamento;
 
 import com.vitta.vittaBackend.dto.response.agendamento.AgendamentoResumoDTOResponse;
-import com.vitta.vittaBackend.dto.response.medicamento.MedicamentoResumoDTOResponse;
+import com.vitta.vittaBackend.dto.response.medication.MedicationSummaryDTOResponse;
+import com.vitta.vittaBackend.entity.Medication;
 import com.vitta.vittaBackend.dto.response.user.UserSummaryDTOResponse;
 import com.vitta.vittaBackend.entity.Tratamento;
 import com.vitta.vittaBackend.enums.TipoFrequencia;
@@ -12,6 +13,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public class TratamentoDTOResponse {
@@ -84,7 +86,7 @@ public class TratamentoDTOResponse {
     /**
      * DTO resumido do medicamento que faz parte deste tratamento.
      */
-    private MedicamentoResumoDTOResponse medicamento;
+    private MedicationSummaryDTOResponse medication;
 
     /**
 
@@ -97,8 +99,9 @@ public class TratamentoDTOResponse {
      * Construtor de mapeamento a partir da entidade Tratamento.
      * Facilita a conversão da entidade e suas relações para este DTO.
      * @param tratamentoEntity A entidade vinda do banco de dados.
+     * @param toMedicationSummary Monta o resumo do medicamento (com a URL assinada da foto).
      */
-    public TratamentoDTOResponse(Tratamento tratamentoEntity) {
+    public TratamentoDTOResponse(Tratamento tratamentoEntity, Function<Medication, MedicationSummaryDTOResponse> toMedicationSummary) {
         this.id = tratamentoEntity.getId();
         this.nome = tratamentoEntity.getNome();
         this.dosagem = tratamentoEntity.getDosagem();
@@ -122,8 +125,8 @@ public class TratamentoDTOResponse {
             this.user = UserSummaryDTOResponse.of(tratamentoEntity.getUser());
         }
 
-        if (tratamentoEntity.getMedicamento() != null) {
-            this.medicamento = new MedicamentoResumoDTOResponse(tratamentoEntity.getMedicamento());
+        if (tratamentoEntity.getMedication() != null) {
+            this.medication = toMedicationSummary.apply(tratamentoEntity.getMedication());
         }
 
         if (tratamentoEntity.getAgendamentos() != null && !tratamentoEntity.getAgendamentos().isEmpty()) {
@@ -238,11 +241,11 @@ public class TratamentoDTOResponse {
         this.user = user;
     }
 
-    public MedicamentoResumoDTOResponse getMedicamento() {
-        return medicamento;
+    public MedicationSummaryDTOResponse getMedication() {
+        return medication;
     }
 
-    public void setMedicamento(MedicamentoResumoDTOResponse medicamento) {
-        this.medicamento = medicamento;
+    public void setMedication(MedicationSummaryDTOResponse medication) {
+        this.medication = medication;
     }
 }

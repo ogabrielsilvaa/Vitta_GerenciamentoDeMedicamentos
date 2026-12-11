@@ -4,7 +4,8 @@ import com.vitta.vittaBackend.dto.request.tratamento.TratamentoAtualizarDTOReque
 import com.vitta.vittaBackend.dto.request.tratamento.TratamentoDTORequest;
 import com.vitta.vittaBackend.dto.response.tratamento.TratamentoDTOResponse;
 import com.vitta.vittaBackend.entity.Agendamento;
-import com.vitta.vittaBackend.entity.Medicamento;
+import com.vitta.vittaBackend.entity.Medication;
+import com.vitta.vittaBackend.enums.GeneralStatus;
 import com.vitta.vittaBackend.entity.Tratamento;
 import com.vitta.vittaBackend.entity.User;
 import com.vitta.vittaBackend.enums.TipoFrequencia;
@@ -12,7 +13,7 @@ import com.vitta.vittaBackend.enums.agendamento.AgendamentoStatus;
 import com.vitta.vittaBackend.enums.agendamento.TipoDeAlerta;
 import com.vitta.vittaBackend.enums.tratamento.TratamentoStatus;
 import com.vitta.vittaBackend.repository.AgendamentoRepository;
-import com.vitta.vittaBackend.repository.MedicamentoRepository;
+import com.vitta.vittaBackend.repository.MedicationRepository;
 import com.vitta.vittaBackend.repository.TratamentoRepository;
 import com.vitta.vittaBackend.repository.UserRepository;
 import com.vitta.vittaBackend.exception.ResourceNotFoundException;
@@ -28,6 +29,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -50,7 +52,7 @@ class TratamentoServiceTest {
     private AgendamentoRepository agendamentoRepository;
 
     @Mock
-    private MedicamentoRepository medicamentoRepository;
+    private MedicationRepository medicationRepository;
 
     @Mock
     private UserRepository userRepository;
@@ -58,11 +60,14 @@ class TratamentoServiceTest {
     @Mock
     private AgendamentoService agendamentoService;
 
+    @Mock
+    private MedicationService medicationService;
+
     @InjectMocks
     private TratamentoService tratamentoService;
 
     private User userMock;
-    private Medicamento medicamentoMock;
+    private Medication medicationMock;
     private Tratamento tratamentoMock;
     private TratamentoDTORequest tratamentoDTORequest;
 
@@ -77,10 +82,10 @@ class TratamentoServiceTest {
         userMock.setId(1);
         userMock.setName("Usuário Teste");
 
-        medicamentoMock = new Medicamento();
-        medicamentoMock.setId(10);
-        medicamentoMock.setNome("Amoxicilina");
-        medicamentoMock.setUser(userMock);
+        medicationMock = new Medication();
+        medicationMock.setId(10);
+        medicationMock.setName("Amoxicilina");
+        medicationMock.setUser(userMock);
 
         tratamentoMock = new Tratamento();
         tratamentoMock.setId(100);
@@ -92,11 +97,11 @@ class TratamentoServiceTest {
         tratamentoMock.setDataDeTermino(LocalDate.now().plusDays(7));
         tratamentoMock.setStatus(TratamentoStatus.ATIVO);
         tratamentoMock.setUser(userMock);
-        tratamentoMock.setMedicamento(medicamentoMock);
+        tratamentoMock.setMedication(medicationMock);
         tratamentoMock.setAgendamentos(new ArrayList<>());
 
         tratamentoDTORequest = new TratamentoDTORequest();
-        tratamentoDTORequest.setMedicamentoId(10);
+        tratamentoDTORequest.setMedicationId(10);
         tratamentoDTORequest.setNome("Tratamento Infecção");
         tratamentoDTORequest.setDosagem(BigDecimal.valueOf(500));
         tratamentoDTORequest.setDataDeInicio(LocalDate.now());
@@ -155,7 +160,7 @@ class TratamentoServiceTest {
     @Test
     @DisplayName("Deve cadastrar tratamento com sucesso")
     void deveCadastrarTratamento() {
-        when(medicamentoRepository.listarMedicamentoPorId(10, 1)).thenReturn(medicamentoMock);
+        when(medicationRepository.findByIdAndUserIdAndStatus(10, 1, GeneralStatus.ACTIVE)).thenReturn(Optional.of(medicationMock));
         when(userRepository.getReferenceById(1)).thenReturn(userMock);
 
         when(agendamentoService.gerarAgendamentosParaTratamento(any(Tratamento.class), any(TipoDeAlerta.class)))
@@ -166,7 +171,7 @@ class TratamentoServiceTest {
         TratamentoDTOResponse response = tratamentoService.cadastrarTratamento(tratamentoDTORequest, 1);
 
         assertNotNull(response);
-        verify(medicamentoRepository, times(1)).listarMedicamentoPorId(10, 1);
+        verify(medicationRepository, times(1)).findByIdAndUserIdAndStatus(10, 1, GeneralStatus.ACTIVE);
         verify(agendamentoService, times(1)).gerarAgendamentosParaTratamento(any(), any());
         verify(tratamentoRepository, times(1)).save(any(Tratamento.class));
     }
@@ -177,7 +182,7 @@ class TratamentoServiceTest {
     @Test
     @DisplayName("Deve falhar cadastro se medicamento não existir")
     void deveFalharCadastroSemMedicamento() {
-        when(medicamentoRepository.listarMedicamentoPorId(10, 1)).thenReturn(null);
+        when(medicationRepository.findByIdAndUserIdAndStatus(10, 1, GeneralStatus.ACTIVE)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> {
             tratamentoService.cadastrarTratamento(tratamentoDTORequest, 1);

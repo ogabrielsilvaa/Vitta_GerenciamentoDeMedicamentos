@@ -4,7 +4,7 @@ import com.vitta.vittaBackend.dto.request.medicamentoHistorico.MedicamentoHistor
 import com.vitta.vittaBackend.dto.request.medicamentoHistorico.MedicamentoHistoricoDTORequest;
 import com.vitta.vittaBackend.dto.response.medicamentoHistorico.MedicamentoHistoricoDTOResponse;
 import com.vitta.vittaBackend.entity.*;
-import com.vitta.vittaBackend.enums.GeralStatus;
+import com.vitta.vittaBackend.enums.GeneralStatus;
 import com.vitta.vittaBackend.repository.AgendamentoRepository;
 import com.vitta.vittaBackend.repository.MedicamentoHistoricoRepository;
 import com.vitta.vittaBackend.repository.UserRepository;
@@ -46,6 +46,9 @@ class MedicamentoHistoricoServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private MedicationService medicationService;
+
     @InjectMocks
     private MedicamentoHistoricoService medicamentoHistoricoService;
 
@@ -53,12 +56,12 @@ class MedicamentoHistoricoServiceTest {
     private MedicamentoHistorico historicoMock;
     private Agendamento agendamentoMock;
     private Tratamento tratamentoMock;
-    private Medicamento medicamentoMock;
+    private Medication medicationMock;
 
     /**
      * Configuração inicial do cenário de testes.
      * <p>
-     * Instancia objetos simulados (User, Medicamento, Tratamento, Agendamento e Histórico)
+     * Instancia objetos simulados (User, Medication, Tratamento, Agendamento e Histórico)
      * com dados válidos e relacionamentos configurados para evitar NullPointerExceptions
      * durante a geração de relatórios e validações.
      * </p>
@@ -69,14 +72,14 @@ class MedicamentoHistoricoServiceTest {
         userMock.setId(1);
         userMock.setName("Usuário Teste");
 
-        medicamentoMock = new Medicamento();
-        medicamentoMock.setId(10);
-        medicamentoMock.setNome("Paracetamol");
+        medicationMock = new Medication();
+        medicationMock.setId(10);
+        medicationMock.setName("Paracetamol");
 
         tratamentoMock = new Tratamento();
         tratamentoMock.setId(20);
         tratamentoMock.setNome("Tratamento Gripe");
-        tratamentoMock.setMedicamento(medicamentoMock);
+        tratamentoMock.setMedication(medicationMock);
 
         agendamentoMock = new Agendamento();
         agendamentoMock.setId(30);
@@ -90,7 +93,7 @@ class MedicamentoHistoricoServiceTest {
         historicoMock.setDoseTomada(BigDecimal.valueOf(1.0));
         historicoMock.setHoraDoUso(LocalDateTime.now());
         historicoMock.setObservacao("Sem reações");
-        historicoMock.setHistoricoStatus(GeralStatus.ATIVO);
+        historicoMock.setHistoricoStatus(GeneralStatus.ACTIVE);
     }
 
     /**

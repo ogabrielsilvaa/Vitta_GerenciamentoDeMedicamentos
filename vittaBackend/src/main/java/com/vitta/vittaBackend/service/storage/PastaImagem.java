@@ -2,7 +2,7 @@ package com.vitta.vittaBackend.service.storage;
 
 public enum PastaImagem {
     USERS("users"),
-    MEDICAMENTOS("medicamentos");
+    MEDICATIONS("medications");
 
     private final String nome;
 

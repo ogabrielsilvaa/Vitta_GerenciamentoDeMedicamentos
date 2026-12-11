@@ -1,6 +1,7 @@
 package com.vitta.vittaBackend.repository;
 
 import com.vitta.vittaBackend.entity.Tratamento;
+import com.vitta.vittaBackend.enums.tratamento.TratamentoStatus;
 import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -57,4 +58,6 @@ public interface TratamentoRepository extends JpaRepository<Tratamento, Integer>
      * @return true se o tratamento existir, false caso contrário.
      */
     boolean existsByIdAndUserId(Integer tratamentoId, Integer userId);
+
+    boolean existsByMedicationIdAndStatus(Integer medicationId, TratamentoStatus status);
 }
