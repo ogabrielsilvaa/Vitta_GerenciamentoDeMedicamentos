@@ -11,7 +11,7 @@ import com.vitta.vittaBackend.dto.response.medicamentoHistorico.MedicamentoHisto
 import com.vitta.vittaBackend.entity.Agendamento;
 import com.vitta.vittaBackend.entity.MedicamentoHistorico;
 import com.vitta.vittaBackend.entity.Tratamento;
-import com.vitta.vittaBackend.entity.Usuario;
+import com.vitta.vittaBackend.entity.User;
 import com.vitta.vittaBackend.enums.TipoFrequencia;
 import com.vitta.vittaBackend.enums.agendamento.AgendamentoStatus;
 import com.vitta.vittaBackend.enums.agendamento.TipoDeAlerta;
@@ -19,7 +19,7 @@ import com.vitta.vittaBackend.enums.tratamento.TratamentoStatus;
 import com.vitta.vittaBackend.repository.AgendamentoRepository;
 import com.vitta.vittaBackend.entity.Medicamento;
 import com.vitta.vittaBackend.repository.TratamentoRepository;
-import com.vitta.vittaBackend.repository.UsuarioRepository;
+import com.vitta.vittaBackend.repository.UserRepository;
 import com.vitta.vittaBackend.exception.BusinessRuleException;
 import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import jakarta.transaction.Transactional;
@@ -39,38 +39,38 @@ import java.util.stream.Collectors;
 public class AgendamentoService {
 
     private final AgendamentoRepository agendamentoRepository;
-    private final UsuarioRepository usuarioRepository;
+    private final UserRepository userRepository;
     private final TratamentoRepository tratamentoRepository;
     private static final Logger logger = LoggerFactory.getLogger(AgendamentoService.class);
     private final TratamentoService tratamentoService;
 
     public AgendamentoService(
             AgendamentoRepository agendamentoRepository,
-            UsuarioRepository usuarioRepository,
+            UserRepository userRepository,
             TratamentoRepository tratamentoRepository,
             @Lazy TratamentoService tratamentoService
     ) {
         this.agendamentoRepository = agendamentoRepository;
-        this.usuarioRepository = usuarioRepository;
+        this.userRepository = userRepository;
         this.tratamentoRepository = tratamentoRepository;
         this.tratamentoService = tratamentoService;
     }
 
     /**
      * Lista os agendamentos ativos de um usuário, com filtros opcionais de data.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      * @param dataInicio Data inicial (opcional) para o filtro.
      * @param dataFim Data final (opcional) para o filtro.
      * @return Uma lista de AgendamentosDTOResponse
      */
-    public List<AgendamentoDTOResponse> listarAgendamentosDoUsuario(
-            Integer usuarioId, LocalDate dataInicio, LocalDate dataFim
+    public List<AgendamentoDTOResponse> listarAgendamentosDoUser(
+            Integer userId, LocalDate dataInicio, LocalDate dataFim
     ) {
         LocalDateTime inicioIntervalo = (dataInicio != null) ? dataInicio.atStartOfDay() : null;
 
         LocalDateTime fimIntervalo = (dataFim != null) ? dataFim.plusDays(1).atStartOfDay() : null;
 
-        return agendamentoRepository.listarAgendamentosAtivos(usuarioId, inicioIntervalo, fimIntervalo)
+        return agendamentoRepository.listarAgendamentosAtivos(userId, inicioIntervalo, fimIntervalo)
                 .stream()
                 .map(AgendamentoDTOResponse::new)
                 .collect(Collectors.toList());
@@ -79,11 +79,11 @@ public class AgendamentoService {
     /**
      * Busca um único agendamento pelo seu ID, garantindo que ele pertença ao usuário.
      * @param agendamentoId O ID do agendamento a ser buscado.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      * @return O AgendamentoDTOResponse correspondente.
      */
-    public AgendamentoDTOResponse listarAgendamentoPorId(Integer agendamentoId, Integer usuarioId) {
-        Agendamento agendamento = validarAgendamento(agendamentoId, usuarioId);
+    public AgendamentoDTOResponse listarAgendamentoPorId(Integer agendamentoId, Integer userId) {
+        Agendamento agendamento = validarAgendamento(agendamentoId, userId);
         return new AgendamentoDTOResponse(agendamento);
     }
 
@@ -93,18 +93,18 @@ public class AgendamentoService {
      * A consulta valida se o tratamento pertence ao usuário informado, garantindo a segurança dos dados.
      *
      * @param tratamentoId O ID do tratamento a ser consultado.
-     * @param usuarioId    O ID do usuário para verificação de permissão.
+     * @param userId    O ID do usuário para verificação de permissão.
      * @return Lista com os detalhes dos agendamentos do tratamento, ou uma lista vazia se não houver nenhum.
      * @throws ResourceNotFoundException se o tratamento não existir ou não pertencer ao usuário.
      */
-    public List<AgendamentoDTOResponse> listarAgendamentosDoTratamento(Integer tratamentoId, Integer usuarioId) {
-        boolean tratamentoValido = tratamentoRepository.existsByIdAndUsuarioId(tratamentoId, usuarioId);
+    public List<AgendamentoDTOResponse> listarAgendamentosDoTratamento(Integer tratamentoId, Integer userId) {
+        boolean tratamentoValido = tratamentoRepository.existsByIdAndUserId(tratamentoId, userId);
 
         if (!tratamentoValido) {
             throw new ResourceNotFoundException("Tratamento não encontrado.");
         }
 
-        List<Agendamento> agendamentosDoTratamento = agendamentoRepository.findAllByTratamentoIdAndUsuarioId(tratamentoId, usuarioId);
+        List<Agendamento> agendamentosDoTratamento = agendamentoRepository.findAllByTratamentoIdAndUserId(tratamentoId, userId);
 
         return agendamentosDoTratamento.stream()
                 .map(AgendamentoDTOResponse::new)
@@ -115,14 +115,14 @@ public class AgendamentoService {
      * Cria um novo agendamento para o usuário autenticado.
      * O ID do usuário é obtido do contexto de segurança, não do DTO.
      * @param agendamentoDTORequest DTO com os dados do novo agendamento.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      * @return O AgendamentoDTOResponse do novo agendamento.
      */
     @Transactional
-    public AgendamentoDTOResponse criarAgendamento(AgendamentoDTORequest agendamentoDTORequest, Integer usuarioId) {
-        Usuario usuario = usuarioRepository.getReferenceById(usuarioId);
+    public AgendamentoDTOResponse criarAgendamento(AgendamentoDTORequest agendamentoDTORequest, Integer userId) {
+        User user = userRepository.getReferenceById(userId);
 
-        Tratamento tratamento = tratamentoRepository.listarTratamentoPorId(agendamentoDTORequest.getTratamentoId(), usuarioId);
+        Tratamento tratamento = tratamentoRepository.listarTratamentoPorId(agendamentoDTORequest.getTratamentoId(), userId);
         if (tratamento == null) {
             throw new ResourceNotFoundException("Tratamento não encontrado.");
         }
@@ -163,7 +163,7 @@ public class AgendamentoService {
         }
 
         agendamento.setTratamento(tratamento);
-        agendamento.setUsuario(usuario);
+        agendamento.setUser(user);
 
         Agendamento agendamentoSalvo = agendamentoRepository.save(agendamento);
         return new AgendamentoDTOResponse(agendamentoSalvo);
@@ -172,13 +172,13 @@ public class AgendamentoService {
     /**
      * Atualiza um agendamento existente, garantindo que ele pertença ao usuário.
      * @param agendamentoId O ID do agendamento a ser atualizado.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      * @param agendamentoAtualizarDTORequest DTO com os dados de atualização.
      * @return O AgendamentoDTOResponse atualizado.
      */
     @Transactional
-    public AgendamentoDTOResponse atualizarAgendamento(Integer agendamentoId, Integer usuarioId, AgendamentoAtualizarDTORequest agendamentoAtualizarDTORequest) {
-        Agendamento agendamentoBuscado = validarAgendamento(agendamentoId, usuarioId);
+    public AgendamentoDTOResponse atualizarAgendamento(Integer agendamentoId, Integer userId, AgendamentoAtualizarDTORequest agendamentoAtualizarDTORequest) {
+        Agendamento agendamentoBuscado = validarAgendamento(agendamentoId, userId);
 
             agendamentoBuscado.setHorarioDoAgendamento(agendamentoAtualizarDTORequest.getHorarioDoAgendamento());
 
@@ -202,10 +202,10 @@ public class AgendamentoService {
     /**
      * Realiza a exclusão lógica de um agendamento, garantindo que ele pertença ao usuário.
      * @param agendamentoId O ID do agendamento a ser deletado.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      */
     @Transactional
-    public void deletarAgendamento(Integer agendamentoId, Integer usuarioId) { agendamentoRepository.apagarLogicoAgendamento(agendamentoId, usuarioId); }
+    public void deletarAgendamento(Integer agendamentoId, Integer userId) { agendamentoRepository.apagarLogicoAgendamento(agendamentoId, userId); }
 
 
     /**
@@ -216,12 +216,12 @@ public class AgendamentoService {
      * verificação de segurança e existência antes de qualquer operação de atualização ou exclusão.
      *
      * @param agendamentoId O ID do agendamento a ser validado e buscado.
-     * @param usuarioId O ID do usuário que deve ser o proprietário do agendamento.
+     * @param userId O ID do usuário que deve ser o proprietário do agendamento.
      * @return A entidade {@link Agendamento} encontrada, caso seja válida e pertença ao usuário.
      * @throws ResourceNotFoundException se o agendamento não for encontrado ou não pertencer ao usuário especificado.
      */
-    public Agendamento validarAgendamento(Integer agendamentoId, Integer usuarioId) {
-        Agendamento agendamento = agendamentoRepository.listarAgendamentoPorId(agendamentoId, usuarioId);
+    public Agendamento validarAgendamento(Integer agendamentoId, Integer userId) {
+        Agendamento agendamento = agendamentoRepository.listarAgendamentoPorId(agendamentoId, userId);
         if (agendamento == null) {
             throw new ResourceNotFoundException("Agendamento não encontrado.");
         }
@@ -400,7 +400,7 @@ public class AgendamentoService {
         agendamento.setHorarioDoAgendamento(dataHora);
         agendamento.setStatus(AgendamentoStatus.PENDENTE);
         agendamento.setTipoDeAlerta(tipoDeAlerta);
-        agendamento.setUsuario(tratamento.getUsuario());
+        agendamento.setUser(tratamento.getUser());
 
         return agendamento;
     }
@@ -415,20 +415,20 @@ public class AgendamentoService {
      * <p>
      *
      * @param registroDoUso DTO contendo os dados da conclusão.
-     * @param usuarioId     O ID do usuário autenticado que está realizando a operação.
+     * @param userId     O ID do usuário autenticado que está realizando a operação.
      * @return Um {@link MedicamentoHistoricoDTOResponse} representando o novo registro de histórico que foi criado.
      * @throws ResourceNotFoundException se o agendamento com o ID fornecido não for encontrado.
      * @throws BusinessRuleException se o agendamento já foi concluído ou cancelado (não está com status PENDENTE).
      */
     @Transactional
-    public MedicamentoHistoricoDTOResponse concluirAgendamento(Integer agendamentoId, RegistrarUsoDTORequest registroDoUso, Integer usuarioId) {
+    public MedicamentoHistoricoDTOResponse concluirAgendamento(Integer agendamentoId, RegistrarUsoDTORequest registroDoUso, Integer userId) {
 
-        Usuario usuario = usuarioRepository.getReferenceById(usuarioId);
+        User user = userRepository.getReferenceById(userId);
 
         Agendamento agendamento = agendamentoRepository.findById(agendamentoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Agendamento não encontrado."));
 
-        if (!agendamento.getTratamento().getUsuario().getId().equals(usuarioId)) {
+        if (!agendamento.getTratamento().getUser().getId().equals(userId)) {
             throw new ResourceNotFoundException("Agendamento não encontrado.");
         }
 
@@ -441,7 +441,7 @@ public class AgendamentoService {
         novoHistorico.setHoraDoUso(registroDoUso.getHoraDoUso());
         novoHistorico.setDoseTomada(registroDoUso.getDoseTomada());
         novoHistorico.setObservacao(registroDoUso.getObservacao());
-        novoHistorico.setUsuario(usuario);
+        novoHistorico.setUser(user);
 
         agendamento.setMedicamentoHistorico(novoHistorico);
         agendamento.setStatus(AgendamentoStatus.TOMADO);
@@ -449,7 +449,7 @@ public class AgendamentoService {
         Agendamento agendamentoSalvo = agendamentoRepository.save(agendamento);
 
         Integer tratamentoId = agendamento.getTratamento().getId();
-        tratamentoService.verificarEConcluirTratamento(tratamentoId, usuarioId);
+        tratamentoService.verificarEConcluirTratamento(tratamentoId, userId);
 
         return converterHistoricoParaDTO(agendamentoSalvo.getMedicamentoHistorico());
     }

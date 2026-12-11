@@ -1,7 +1,7 @@
 package com.vitta.vittaBackend.security;
 
-import com.vitta.vittaBackend.entity.Usuario;
-import com.vitta.vittaBackend.enums.UsuarioStatus;
+import com.vitta.vittaBackend.entity.User;
+import com.vitta.vittaBackend.enums.UserStatus;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -9,34 +9,39 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
 import java.util.stream.Collectors;
 
+/** Adapta {@link User} ao Spring Security; só conta {@code ACTIVE} fica habilitada. */
 public class UserDetailsImpl implements UserDetails {
 
-    private Usuario usuario;
+    private final User user;
 
-    public UserDetailsImpl(Usuario usuario) {
-        this.usuario = usuario;
+    public UserDetailsImpl(User user) {
+        this.user = user;
+    }
+
+    public User getUser() {
+        return user;
     }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return usuario.getRoles()
+        return user.getRoles()
                 .stream()
                 .map(role -> new SimpleGrantedAuthority(role.getName().name()))
                 .collect(Collectors.toList());
     }
 
     public Integer getUserId() {
-        return usuario.getId();
+        return user.getId();
     }
 
     @Override
     public String getPassword() {
-        return usuario.getSenha();
+        return user.getPassword();
     }
 
     @Override
     public String getUsername() {
-        return usuario.getEmail();
+        return user.getEmail();
     }
 
     @Override
@@ -56,6 +61,6 @@ public class UserDetailsImpl implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return this.usuario.getStatus() == UsuarioStatus.ATIVO;
+        return user.getStatus() == UserStatus.ACTIVE;
     }
 }

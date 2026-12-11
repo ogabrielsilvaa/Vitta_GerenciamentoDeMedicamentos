@@ -47,19 +47,19 @@ class CloudinaryStorageServiceTest {
     @Test
     @DisplayName("Envia a imagem como privada, com public_id aleatório na pasta do ambiente, e devolve o public_id")
     void enviarImagem_ComJpeg_DeveEnviarComoAuthenticated() throws IOException {
-        when(uploader.upload(any(), anyMap())).thenReturn(Map.of("public_id", "vitta/dev/usuarios/abc"));
+        when(uploader.upload(any(), anyMap())).thenReturn(Map.of("public_id", "vitta/dev/users/abc"));
 
-        String publicId = storageService.enviarImagem(arquivo(JPEG), PastaImagem.USUARIOS);
+        String publicId = storageService.enviarImagem(arquivo(JPEG), PastaImagem.USERS);
 
-        assertEquals("vitta/dev/usuarios/abc", publicId);
+        assertEquals("vitta/dev/users/abc", publicId);
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Map<String, Object>> opcoes = ArgumentCaptor.forClass(Map.class);
         verify(uploader).upload(eq(JPEG), opcoes.capture());
         assertEquals("authenticated", opcoes.getValue().get("type"));
         assertEquals("image", opcoes.getValue().get("resource_type"));
-        assertEquals("vitta/dev/usuarios", opcoes.getValue().get("asset_folder"));
+        assertEquals("vitta/dev/users", opcoes.getValue().get("asset_folder"));
         String publicIdGerado = (String) opcoes.getValue().get("public_id");
-        assertTrue(publicIdGerado.matches("vitta/dev/usuarios/[0-9a-f-]{36}"));
+        assertTrue(publicIdGerado.matches("vitta/dev/users/[0-9a-f-]{36}"));
         assertFalse(publicIdGerado.contains("minha-foto"));
     }
 
@@ -79,7 +79,7 @@ class CloudinaryStorageServiceTest {
         MockMultipartFile pdf = arquivo("%PDF-1.7 conteudo".getBytes(StandardCharsets.US_ASCII));
 
         UnsupportedFileTypeException ex = assertThrows(UnsupportedFileTypeException.class,
-                () -> storageService.enviarImagem(pdf, PastaImagem.USUARIOS));
+                () -> storageService.enviarImagem(pdf, PastaImagem.USERS));
 
         assertEquals("Envie uma foto no formato JPG, PNG ou WebP.", ex.getMessage());
         verifyNoInteractions(uploader);
@@ -89,7 +89,7 @@ class CloudinaryStorageServiceTest {
     @DisplayName("Recusa arquivo vazio")
     void enviarImagem_ComArquivoVazio_DeveLancarBusinessRule() {
         assertThrows(BusinessRuleException.class,
-                () -> storageService.enviarImagem(arquivo(new byte[0]), PastaImagem.USUARIOS));
+                () -> storageService.enviarImagem(arquivo(new byte[0]), PastaImagem.USERS));
         verifyNoInteractions(uploader);
     }
 
@@ -99,17 +99,17 @@ class CloudinaryStorageServiceTest {
         when(uploader.upload(any(), anyMap())).thenThrow(new IOException("timeout"));
 
         assertThrows(IllegalStateException.class,
-                () -> storageService.enviarImagem(arquivo(JPEG), PastaImagem.USUARIOS));
+                () -> storageService.enviarImagem(arquivo(JPEG), PastaImagem.USERS));
     }
 
     @Test
     @DisplayName("Gera URL https assinada, do tipo authenticated e redimensionada")
     void gerarUrlExibicao_DeveGerarUrlAssinada() {
-        String url = storageService.gerarUrlExibicao("vitta/dev/usuarios/abc");
+        String url = storageService.gerarUrlExibicao("vitta/dev/users/abc");
 
         assertTrue(url.startsWith("https://res.cloudinary.com/nuvem-teste/image/authenticated/s--"), url);
         assertTrue(url.contains("c_limit,f_auto,h_800,q_auto,w_800"), url);
-        assertTrue(url.endsWith("/vitta/dev/usuarios/abc"), url);
+        assertTrue(url.endsWith("/vitta/dev/users/abc"), url);
     }
 
     @Test
@@ -117,9 +117,9 @@ class CloudinaryStorageServiceTest {
     void excluirImagem_DeveChamarDestroy() throws IOException {
         when(uploader.destroy(any(), anyMap())).thenReturn(Map.of("result", "ok"));
 
-        storageService.excluirImagem("vitta/dev/usuarios/abc");
+        storageService.excluirImagem("vitta/dev/users/abc");
 
-        verify(uploader).destroy(eq("vitta/dev/usuarios/abc"),
+        verify(uploader).destroy(eq("vitta/dev/users/abc"),
                 eq(Map.of("type", "authenticated", "resource_type", "image", "invalidate", true)));
     }
 

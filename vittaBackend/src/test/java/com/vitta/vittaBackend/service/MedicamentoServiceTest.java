@@ -4,11 +4,11 @@ import com.vitta.vittaBackend.dto.request.medicamento.MedicamentoAtualizarDTOReq
 import com.vitta.vittaBackend.dto.request.medicamento.MedicamentoDTORequest;
 import com.vitta.vittaBackend.dto.response.medicamento.MedicamentoDTOResponse;
 import com.vitta.vittaBackend.entity.Medicamento;
-import com.vitta.vittaBackend.entity.Usuario;
+import com.vitta.vittaBackend.entity.User;
 import com.vitta.vittaBackend.enums.GeralStatus;
 import com.vitta.vittaBackend.enums.medicamento.TipoUnidadeDeMedida;
 import com.vitta.vittaBackend.repository.MedicamentoRepository;
-import com.vitta.vittaBackend.repository.UsuarioRepository;
+import com.vitta.vittaBackend.repository.UserRepository;
 import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -38,27 +38,27 @@ class MedicamentoServiceTest {
     private MedicamentoRepository medicamentoRepository;
 
     @Mock
-    private UsuarioRepository usuarioRepository;
+    private UserRepository userRepository;
 
     @InjectMocks
     private MedicamentoService medicamentoService;
 
-    private Usuario usuarioMock;
+    private User userMock;
     private Medicamento medicamentoMock;
     private MedicamentoDTORequest medicamentoDTORequest;
 
     /**
      * Configuração inicial executada antes de cada método de teste.
      * <p>
-     * Inicializa os objetos mocks (Usuario, Medicamento e DTORequest) com dados padrão
+     * Inicializa os objetos mocks (User, Medicamento e DTORequest) com dados padrão
      * para serem utilizados nos cenários de teste.
      * </p>
      */
     @BeforeEach
     void setUp() {
-        usuarioMock = new Usuario();
-        usuarioMock.setId(1);
-        usuarioMock.setNome("Usuário Teste");
+        userMock = new User();
+        userMock.setId(1);
+        userMock.setName("Usuário Teste");
 
         medicamentoMock = new Medicamento();
         medicamentoMock.setId(10);
@@ -67,7 +67,7 @@ class MedicamentoServiceTest {
         medicamentoMock.setLaboratorio("Medley");
         medicamentoMock.setTipoUnidadeDeMedida(TipoUnidadeDeMedida.MG);
         medicamentoMock.setStatus(GeralStatus.ATIVO);
-        medicamentoMock.setUsuario(usuarioMock);
+        medicamentoMock.setUser(userMock);
 
         medicamentoDTORequest = new MedicamentoDTORequest();
         medicamentoDTORequest.setNome("Dipirona");
@@ -86,7 +86,7 @@ class MedicamentoServiceTest {
     @Test
     @DisplayName("Deve cadastrar um medicamento com sucesso")
     void deveCadastrarMedicamento() {
-        when(usuarioRepository.getReferenceById(1)).thenReturn(usuarioMock);
+        when(userRepository.getReferenceById(1)).thenReturn(userMock);
         when(medicamentoRepository.save(any(Medicamento.class))).thenReturn(medicamentoMock);
 
         MedicamentoDTOResponse response = medicamentoService.cadastrarMedicamento(medicamentoDTORequest, 1);
@@ -104,10 +104,10 @@ class MedicamentoServiceTest {
      */
     @Test
     @DisplayName("Deve listar medicamentos por usuário")
-    void deveListarMedicamentosPorUsuario() {
+    void deveListarMedicamentosPorUser() {
         when(medicamentoRepository.listarMedicamentos(1)).thenReturn(List.of(medicamentoMock));
 
-        List<MedicamentoDTOResponse> lista = medicamentoService.listarMedicamentosPorUsuario(1);
+        List<MedicamentoDTOResponse> lista = medicamentoService.listarMedicamentosPorUser(1);
 
         assertFalse(lista.isEmpty());
         assertEquals(1, lista.size());

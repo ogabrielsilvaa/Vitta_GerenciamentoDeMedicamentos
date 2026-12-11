@@ -40,8 +40,8 @@ public class TratamentoController {
     @Operation(summary = "Listar meus Tratamentos.",
             description = "Endpoint para listar todos os Tratamentos do usuário logado.")
     public ResponseEntity <List<TratamentoDTOResponse>> listarTratamentos(@AuthenticationPrincipal UserDetailsImpl userDetails) {
-        Integer usuarioId = userDetails.getUserId();
-        return ResponseEntity.ok(tratamentoService.listarTratamentos(usuarioId));
+        Integer userId = userDetails.getUserId();
+        return ResponseEntity.ok(tratamentoService.listarTratamentos(userId));
     }
 
     /**
@@ -57,8 +57,8 @@ public class TratamentoController {
             @PathVariable("tratamentoId") Integer tratamentoId,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
-        TratamentoDTOResponse tratamentoDTOResponse = tratamentoService.listarTratamentoPorId(tratamentoId, usuarioId);
+        Integer userId = userDetails.getUserId();
+        TratamentoDTOResponse tratamentoDTOResponse = tratamentoService.listarTratamentoPorId(tratamentoId, userId);
 
             return ResponseEntity.ok(tratamentoDTOResponse);
     }
@@ -76,8 +76,8 @@ public class TratamentoController {
             @Valid @RequestBody TratamentoDTORequest tratamentoDTORequest,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
-        TratamentoDTOResponse tratamentoDTOResponse = tratamentoService.cadastrarTratamento(tratamentoDTORequest, usuarioId);
+        Integer userId = userDetails.getUserId();
+        TratamentoDTOResponse tratamentoDTOResponse = tratamentoService.cadastrarTratamento(tratamentoDTORequest, userId);
         return ResponseEntity.status(HttpStatus.CREATED).body(tratamentoDTOResponse);
     }
 
@@ -96,8 +96,8 @@ public class TratamentoController {
             @RequestBody @Valid TratamentoAtualizarDTORequest tratamentoAtualizarDTORequest,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
-        TratamentoDTOResponse tratamentoAtualizado = tratamentoService.atualizarTratamento(tratamentoId, usuarioId, tratamentoAtualizarDTORequest);
+        Integer userId = userDetails.getUserId();
+        TratamentoDTOResponse tratamentoAtualizado = tratamentoService.atualizarTratamento(tratamentoId, userId, tratamentoAtualizarDTORequest);
         return ResponseEntity.ok(tratamentoAtualizado);
     }
 
@@ -114,8 +114,8 @@ public class TratamentoController {
             @PathVariable("tratamentoId") Integer tratamentoId,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
-        tratamentoService.deletarLogico(tratamentoId, usuarioId);
+        Integer userId = userDetails.getUserId();
+        tratamentoService.deletarLogico(tratamentoId, userId);
         return ResponseEntity.noContent().build();
     }
 
@@ -126,8 +126,8 @@ public class TratamentoController {
             @PathVariable("tratamentoId") Integer tratamentoId,
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
-        Integer usuarioId = userDetails.getUserId();
-        tratamentoService.encerrarTratamento(tratamentoId, usuarioId);
+        Integer userId = userDetails.getUserId();
+        tratamentoService.encerrarTratamento(tratamentoId, userId);
         return ResponseEntity.noContent().build();
     }
 }

@@ -4,10 +4,10 @@ import com.vitta.vittaBackend.dto.request.medicamento.MedicamentoDTORequest;
 import com.vitta.vittaBackend.dto.request.medicamento.MedicamentoAtualizarDTORequest;
 import com.vitta.vittaBackend.dto.response.medicamento.MedicamentoDTOResponse;
 import com.vitta.vittaBackend.entity.Medicamento;
-import com.vitta.vittaBackend.entity.Usuario;
+import com.vitta.vittaBackend.entity.User;
 import com.vitta.vittaBackend.enums.medicamento.TipoUnidadeDeMedida;
 import com.vitta.vittaBackend.repository.MedicamentoRepository;
-import com.vitta.vittaBackend.repository.UsuarioRepository;
+import com.vitta.vittaBackend.repository.UserRepository;
 import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,25 +23,25 @@ import java.util.stream.Collectors;
 public class MedicamentoService {
 
     private final MedicamentoRepository medicamentoRepository;
-    private final UsuarioRepository usuarioRepository;
+    private final UserRepository userRepository;
 
     @Autowired
     public MedicamentoService(
             MedicamentoRepository medicamentoRepository,
-            UsuarioRepository usuarioRepository
+            UserRepository userRepository
     ) {
         this.medicamentoRepository = medicamentoRepository;
-        this.usuarioRepository = usuarioRepository;
+        this.userRepository = userRepository;
     }
 
     /**
      * Retorna uma lista de todos os medicamentos ativos de um usuário específico.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      * @return Uma lista de {@link MedicamentoDTOResponse}.
      */
-    public List<MedicamentoDTOResponse> listarMedicamentosPorUsuario(Integer usuarioId) {
+    public List<MedicamentoDTOResponse> listarMedicamentosPorUser(Integer userId) {
         // Alterado para chamar o seu método customizado
-        return medicamentoRepository.listarMedicamentos(usuarioId)
+        return medicamentoRepository.listarMedicamentos(userId)
                 .stream()
                 .map(MedicamentoDTOResponse::new)
                 .collect(Collectors.toList());
@@ -50,24 +50,24 @@ public class MedicamentoService {
     /**
      * Busca um medicamento pelo seu ID, garantindo que pertença ao usuário.
      * @param medicamentoId O ID do medicamento a ser buscado.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      * @return O {@link MedicamentoDTOResponse} correspondente ao ID.
      */
-    public MedicamentoDTOResponse listarMedicamentoPorId(Integer medicamentoId, Integer usuarioId) {
-        Medicamento medicamento = validarMedicamento(medicamentoId, usuarioId);
+    public MedicamentoDTOResponse listarMedicamentoPorId(Integer medicamentoId, Integer userId) {
+        Medicamento medicamento = validarMedicamento(medicamentoId, userId);
         return new MedicamentoDTOResponse(medicamento);
     }
 
     /**
      * Cria um novo medicamento no catálogo do usuário autenticado.
      * @param medicamentoDTORequest O DTO contendo os dados para o novo medicamento.
-     * @param usuarioId O ID do usuário autenticado (vindo do token).
+     * @param userId O ID do usuário autenticado (vindo do token).
      * @return O {@link MedicamentoDTOResponse} da entidade recém-criada.
      */
     @Transactional
-    public MedicamentoDTOResponse cadastrarMedicamento(MedicamentoDTORequest medicamentoDTORequest, Integer usuarioId) {
+    public MedicamentoDTOResponse cadastrarMedicamento(MedicamentoDTORequest medicamentoDTORequest, Integer userId) {
 
-        Usuario usuario = usuarioRepository.getReferenceById(usuarioId);
+        User user = userRepository.getReferenceById(userId);
 
         Medicamento novoMedicamento = new Medicamento();
 
@@ -81,7 +81,7 @@ public class MedicamentoService {
             );
         }
 
-        novoMedicamento.setUsuario(usuario);
+        novoMedicamento.setUser(user);
 
         Medicamento medicamentoSalvo = medicamentoRepository.save(novoMedicamento);
 
@@ -91,13 +91,13 @@ public class MedicamentoService {
     /**
      * Atualiza os dados de um medicamento existente, garantindo que pertença ao usuário.
      * @param medicamentoId O ID do medicamento a ser atualizado.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      * @param medicamentoAtualizarDTORequest O DTO com os novos dados.
      * @return O {@link MedicamentoDTOResponse} da entidade atualizada.
      */
     @Transactional
-    public MedicamentoDTOResponse atualizarMedicamento(Integer medicamentoId, Integer usuarioId, MedicamentoAtualizarDTORequest medicamentoAtualizarDTORequest) {
-        Medicamento medicamentoExistente = validarMedicamento(medicamentoId, usuarioId);
+    public MedicamentoDTOResponse atualizarMedicamento(Integer medicamentoId, Integer userId, MedicamentoAtualizarDTORequest medicamentoAtualizarDTORequest) {
+        Medicamento medicamentoExistente = validarMedicamento(medicamentoId, userId);
 
         if (medicamentoAtualizarDTORequest.getNome() != null) {
             medicamentoExistente.setNome(medicamentoAtualizarDTORequest.getNome());
@@ -122,21 +122,21 @@ public class MedicamentoService {
     /**
      * Realiza a exclusão lógica de um medicamento, garantindo que pertença ao usuário.
      * @param medicamentoId O ID do medicamento a ser desativado.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      */
     @Transactional
-    public void deletarLogico(Integer medicamentoId, Integer usuarioId) {
-        validarMedicamento(medicamentoId, usuarioId);
-        medicamentoRepository.apagarLogicoMedicamento(medicamentoId, usuarioId);
+    public void deletarLogico(Integer medicamentoId, Integer userId) {
+        validarMedicamento(medicamentoId, userId);
+        medicamentoRepository.apagarLogicoMedicamento(medicamentoId, userId);
     }
 
     /**
      * Retorna uma lista de todos os medicamentos inativos de um usuário específico.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      * @return Uma lista de {@link MedicamentoDTOResponse}.
      */
-    public List<MedicamentoDTOResponse> listarMedicamentosInativos(Integer usuarioId) {
-        return medicamentoRepository.listarMedicamentosInativos(usuarioId)
+    public List<MedicamentoDTOResponse> listarMedicamentosInativos(Integer userId) {
+        return medicamentoRepository.listarMedicamentosInativos(userId)
                 .stream()
                 .map(MedicamentoDTOResponse::new)
                 .collect(Collectors.toList());
@@ -145,12 +145,12 @@ public class MedicamentoService {
     /**
      * Valida a existência de um medicamento pelo seu ID e se ele pertence ao usuário.
      * @param medicamentoId O ID do medicamento a ser validado.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      * @return A entidade {@link Medicamento} encontrada.
      * @throws ResourceNotFoundException se o medicamento não for encontrado ou não pertencer ao usuário.
      */
-    private Medicamento validarMedicamento(Integer medicamentoId, Integer usuarioId) {
-        Medicamento medicamento = medicamentoRepository.listarMedicamentoPorId(medicamentoId, usuarioId);
+    private Medicamento validarMedicamento(Integer medicamentoId, Integer userId) {
+        Medicamento medicamento = medicamentoRepository.listarMedicamentoPorId(medicamentoId, userId);
         if (medicamento == null) {
             throw new ResourceNotFoundException("Medicamento não encontrado.");
         }

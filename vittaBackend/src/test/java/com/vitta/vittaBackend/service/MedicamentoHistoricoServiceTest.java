@@ -7,7 +7,7 @@ import com.vitta.vittaBackend.entity.*;
 import com.vitta.vittaBackend.enums.GeralStatus;
 import com.vitta.vittaBackend.repository.AgendamentoRepository;
 import com.vitta.vittaBackend.repository.MedicamentoHistoricoRepository;
-import com.vitta.vittaBackend.repository.UsuarioRepository;
+import com.vitta.vittaBackend.repository.UserRepository;
 import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -44,12 +44,12 @@ class MedicamentoHistoricoServiceTest {
     private AgendamentoRepository agendamentoRepository;
 
     @Mock
-    private UsuarioRepository usuarioRepository;
+    private UserRepository userRepository;
 
     @InjectMocks
     private MedicamentoHistoricoService medicamentoHistoricoService;
 
-    private Usuario usuarioMock;
+    private User userMock;
     private MedicamentoHistorico historicoMock;
     private Agendamento agendamentoMock;
     private Tratamento tratamentoMock;
@@ -58,16 +58,16 @@ class MedicamentoHistoricoServiceTest {
     /**
      * Configuração inicial do cenário de testes.
      * <p>
-     * Instancia objetos simulados (Usuario, Medicamento, Tratamento, Agendamento e Histórico)
+     * Instancia objetos simulados (User, Medicamento, Tratamento, Agendamento e Histórico)
      * com dados válidos e relacionamentos configurados para evitar NullPointerExceptions
      * durante a geração de relatórios e validações.
      * </p>
      */
     @BeforeEach
     void setUp() {
-        usuarioMock = new Usuario();
-        usuarioMock.setId(1);
-        usuarioMock.setNome("Usuário Teste");
+        userMock = new User();
+        userMock.setId(1);
+        userMock.setName("Usuário Teste");
 
         medicamentoMock = new Medicamento();
         medicamentoMock.setId(10);
@@ -81,11 +81,11 @@ class MedicamentoHistoricoServiceTest {
         agendamentoMock = new Agendamento();
         agendamentoMock.setId(30);
         agendamentoMock.setTratamento(tratamentoMock);
-        agendamentoMock.setUsuario(usuarioMock);
+        agendamentoMock.setUser(userMock);
 
         historicoMock = new MedicamentoHistorico();
         historicoMock.setId(100);
-        historicoMock.setUsuario(usuarioMock);
+        historicoMock.setUser(userMock);
         historicoMock.setAgendamento(agendamentoMock);
         historicoMock.setDoseTomada(BigDecimal.valueOf(1.0));
         historicoMock.setHoraDoUso(LocalDateTime.now());
@@ -160,7 +160,7 @@ class MedicamentoHistoricoServiceTest {
         request.setObservacao("Teste");
 
         when(agendamentoRepository.listarAgendamentoPorId(30, 1)).thenReturn(agendamentoMock);
-        when(usuarioRepository.getReferenceById(1)).thenReturn(usuarioMock);
+        when(userRepository.getReferenceById(1)).thenReturn(userMock);
         when(medicamentoHistoricoRepository.save(any(MedicamentoHistorico.class))).thenReturn(historicoMock);
 
         MedicamentoHistoricoDTOResponse response = medicamentoHistoricoService.cadastrarMedicamentoHistorico(request, 1);

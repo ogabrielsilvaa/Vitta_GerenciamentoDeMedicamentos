@@ -2,7 +2,7 @@ package com.vitta.vittaBackend.dto.response.tratamento;
 
 import com.vitta.vittaBackend.dto.response.agendamento.AgendamentoResumoDTOResponse;
 import com.vitta.vittaBackend.dto.response.medicamento.MedicamentoResumoDTOResponse;
-import com.vitta.vittaBackend.dto.response.usuario.UsuarioResumoDTOResponse;
+import com.vitta.vittaBackend.dto.response.user.UserSummaryDTOResponse;
 import com.vitta.vittaBackend.entity.Tratamento;
 import com.vitta.vittaBackend.enums.TipoFrequencia;
 import com.vitta.vittaBackend.enums.agendamento.TipoDeAlerta;
@@ -79,7 +79,7 @@ public class TratamentoDTOResponse {
     /**
      * DTO resumido do usuário ao qual este tratamento pertence.
      */
-    private UsuarioResumoDTOResponse usuario;
+    private UserSummaryDTOResponse user;
 
     /**
      * DTO resumido do medicamento que faz parte deste tratamento.
@@ -118,8 +118,8 @@ public class TratamentoDTOResponse {
             this.agendamentos = Collections.emptyList();
         }
 
-        if (tratamentoEntity.getUsuario() != null) {
-            this.usuario = new UsuarioResumoDTOResponse(tratamentoEntity.getUsuario());
+        if (tratamentoEntity.getUser() != null) {
+            this.user = UserSummaryDTOResponse.of(tratamentoEntity.getUser());
         }
 
         if (tratamentoEntity.getMedicamento() != null) {
@@ -230,12 +230,12 @@ public class TratamentoDTOResponse {
         this.agendamentos = agendamentos;
     }
 
-    public UsuarioResumoDTOResponse getUsuario() {
-        return usuario;
+    public UserSummaryDTOResponse getUser() {
+        return user;
     }
 
-    public void setUsuario(UsuarioResumoDTOResponse usuario) {
-        this.usuario = usuario;
+    public void setUser(UserSummaryDTOResponse user) {
+        this.user = user;
     }
 
     public MedicamentoResumoDTOResponse getMedicamento() {

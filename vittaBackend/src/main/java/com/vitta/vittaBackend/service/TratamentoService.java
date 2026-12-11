@@ -6,7 +6,7 @@ import com.vitta.vittaBackend.dto.response.tratamento.TratamentoDTOResponse;
 import com.vitta.vittaBackend.entity.Agendamento;
 import com.vitta.vittaBackend.entity.Medicamento;
 import com.vitta.vittaBackend.entity.Tratamento;
-import com.vitta.vittaBackend.entity.Usuario;
+import com.vitta.vittaBackend.entity.User;
 import com.vitta.vittaBackend.enums.TipoFrequencia;
 import com.vitta.vittaBackend.enums.tratamento.TratamentoStatus;
 import com.vitta.vittaBackend.enums.agendamento.AgendamentoStatus;
@@ -14,7 +14,7 @@ import com.vitta.vittaBackend.enums.agendamento.TipoDeAlerta;
 import com.vitta.vittaBackend.repository.AgendamentoRepository;
 import com.vitta.vittaBackend.repository.MedicamentoRepository;
 import com.vitta.vittaBackend.repository.TratamentoRepository;
-import com.vitta.vittaBackend.repository.UsuarioRepository;
+import com.vitta.vittaBackend.repository.UserRepository;
 import com.vitta.vittaBackend.exception.ResourceNotFoundException;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
@@ -32,30 +32,30 @@ public class TratamentoService {
     private final TratamentoRepository tratamentoRepository;
     private final AgendamentoRepository agendamentoRepository;
     private final MedicamentoRepository medicamentoRepository;
-    private final UsuarioRepository usuarioRepository;
+    private final UserRepository userRepository;
     private final AgendamentoService agendamentoService;
 
     public TratamentoService(
             TratamentoRepository tratamentoRepository,
             AgendamentoRepository agendamentoRepository,
             MedicamentoRepository medicamentoRepository,
-            UsuarioRepository usuarioRepository,
+            UserRepository userRepository,
             AgendamentoService agendamentoService
     ) {
         this.tratamentoRepository = tratamentoRepository;
         this.agendamentoRepository = agendamentoRepository;
         this.medicamentoRepository = medicamentoRepository;
-        this.usuarioRepository = usuarioRepository;
+        this.userRepository = userRepository;
         this.agendamentoService = agendamentoService;
     }
 
     /**
      * Retorna uma lista de todos os tratamentos ativos de um usuário específico.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      * @return Uma lista de {@link TratamentoDTOResponse}.
      */
-    public List<TratamentoDTOResponse> listarTratamentos(Integer usuarioId) {
-        return tratamentoRepository.listarTratamentos(usuarioId)
+    public List<TratamentoDTOResponse> listarTratamentos(Integer userId) {
+        return tratamentoRepository.listarTratamentos(userId)
                 .stream()
                 .map(TratamentoDTOResponse::new)
                 .collect(Collectors.toList());
@@ -64,34 +64,34 @@ public class TratamentoService {
     /**
      * Busca um tratamento pelo seu ID, garantindo que pertença ao usuário.
      * @param tratamentoId O ID do tratamento a ser buscado.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      * @return O {@link TratamentoDTOResponse} correspondente ao ID.
      */
-    public TratamentoDTOResponse listarTratamentoPorId(Integer tratamentoId, Integer usuarioId) {
-        Tratamento tratamento = validarTratamento(tratamentoId, usuarioId);
+    public TratamentoDTOResponse listarTratamentoPorId(Integer tratamentoId, Integer userId) {
+        Tratamento tratamento = validarTratamento(tratamentoId, userId);
         return new TratamentoDTOResponse(tratamento);
     }
 
     /**
      * Cadastra um novo tratamento e gera os agendamentos correspondentes para o usuário autenticado.
      * @param tratamentoDTORequest O DTO contendo os dados do novo tratamento.
-     * @param usuarioId O ID do usuário autenticado (vindo do token).
+     * @param userId O ID do usuário autenticado (vindo do token).
      * @return O {@link TratamentoDTOResponse} do tratamento recém-criado.
      */
     @Transactional
-    public TratamentoDTOResponse cadastrarTratamento(TratamentoDTORequest tratamentoDTORequest, Integer usuarioId) {
+    public TratamentoDTOResponse cadastrarTratamento(TratamentoDTORequest tratamentoDTORequest, Integer userId) {
 
-        // linkar com Medicamento e Usuario já cadastrados passando o ID no DTORequest
+        // linkar com Medicamento e User já cadastrados passando o ID no DTORequest
         Medicamento medicamento = medicamentoRepository.listarMedicamentoPorId(
                 tratamentoDTORequest.getMedicamentoId(),
-                usuarioId
+                userId
         );
 
         if (medicamento == null) {
             throw new ResourceNotFoundException("Medicamento não encontrado.");
         }
 
-        Usuario usuario = usuarioRepository.getReferenceById(usuarioId);
+        User user = userRepository.getReferenceById(userId);
 
         Tratamento tratamento = new Tratamento();
 
@@ -102,7 +102,7 @@ public class TratamentoService {
         tratamento.setDataDeInicio(tratamentoDTORequest.getDataDeInicio());
         tratamento.setDataDeTermino(tratamentoDTORequest.getDataDeTermino());
 
-        tratamento.setUsuario(usuario);
+        tratamento.setUser(user);
 
         if (tratamentoDTORequest.getTipoDeFrequencia() != null) {
             tratamento.setTipoDeFrequencia(
@@ -136,13 +136,13 @@ public class TratamentoService {
     /**
      * Atualiza um tratamento existente e re-gera os agendamentos futuros se necessário.
      * @param tratamentoId O ID do tratamento a ser atualizado.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      * @param tratamentoAtualizarDTORequest O DTO com os novos dados.
      * @return O {@link TratamentoDTOResponse} da entidade atualizada.
      */
     @Transactional
-    public TratamentoDTOResponse atualizarTratamento(Integer tratamentoId, Integer usuarioId, TratamentoAtualizarDTORequest tratamentoAtualizarDTORequest) {
-        Tratamento tratamentoExistente = validarTratamento(tratamentoId, usuarioId);
+    public TratamentoDTOResponse atualizarTratamento(Integer tratamentoId, Integer userId, TratamentoAtualizarDTORequest tratamentoAtualizarDTORequest) {
+        Tratamento tratamentoExistente = validarTratamento(tratamentoId, userId);
 
         boolean regerarAgendamentos = false;
         TipoDeAlerta tipoDeAlertaParaRegeracao = null;
@@ -219,11 +219,11 @@ public class TratamentoService {
     /**
      * Realiza a exclusão lógica de um tratamento, garantindo que ele pertença ao usuário.
      * @param tratamentoId O ID do tratamento a ser desativado.
-     * @param usuarioId O ID do usuário autenticado.
+     * @param userId O ID do usuário autenticado.
      */
     @Transactional
-    public void deletarLogico(Integer tratamentoId, Integer usuarioId) {
-        Tratamento tratamento = validarTratamento(tratamentoId, usuarioId);
+    public void deletarLogico(Integer tratamentoId, Integer userId) {
+        Tratamento tratamento = validarTratamento(tratamentoId, userId);
 
         //isso aki apaga todos os agendamentos com status 'PENDENTE'que haviam
         // sido gerados para o Tratamento que está sendo apagado
@@ -237,12 +237,12 @@ public class TratamentoService {
     /**
      * Valida a existência de um tratamento e sua posse pelo usuário.
      * @param tratamentoId o ID do tratamento a ser validado.
-     * @param usuarioId O ID do usuário que deve ser o proprietário.
+     * @param userId O ID do usuário que deve ser o proprietário.
      * @return A entidade {@link Tratamento} encontrada.
      * @throws ResourceNotFoundException se o tratamento não for encontrado ou não pertencer ao usuário.
      */
-    private Tratamento validarTratamento(Integer tratamentoId, Integer usuarioId) {
-        Tratamento tratamento = tratamentoRepository.listarTratamentoPorId(tratamentoId, usuarioId);
+    private Tratamento validarTratamento(Integer tratamentoId, Integer userId) {
+        Tratamento tratamento = tratamentoRepository.listarTratamentoPorId(tratamentoId, userId);
 
         if (tratamento == null) {
             throw new ResourceNotFoundException("Tratamento não encontrado.");
@@ -259,8 +259,8 @@ public class TratamentoService {
      * @param tratamentoId O ID do tratamento a ser verificado.
      */
     @Transactional
-    public void verificarEConcluirTratamento(Integer tratamentoId, Integer usuarioId) {
-        Tratamento tratamento = validarTratamento(tratamentoId, usuarioId);
+    public void verificarEConcluirTratamento(Integer tratamentoId, Integer userId) {
+        Tratamento tratamento = validarTratamento(tratamentoId, userId);
 
         if (tratamento.getStatus() != TratamentoStatus.ATIVO) {
             return;
@@ -280,8 +280,8 @@ public class TratamentoService {
      * e marcando como CONCLUÍDO (para fins de histórico).
      */
     @Transactional
-    public void encerrarTratamento(Integer tratamentoId, Integer usuarioId) {
-        Tratamento tratamento = validarTratamento(tratamentoId, usuarioId);
+    public void encerrarTratamento(Integer tratamentoId, Integer userId) {
+        Tratamento tratamento = validarTratamento(tratamentoId, userId);
 
         tratamento.getAgendamentos().removeIf(agendamento ->
                 agendamento.getStatus() == AgendamentoStatus.PENDENTE);

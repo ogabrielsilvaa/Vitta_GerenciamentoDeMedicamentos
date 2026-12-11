@@ -1,7 +1,7 @@
 package com.vitta.vittaBackend.security;
 
-import com.vitta.vittaBackend.entity.Usuario;
-import com.vitta.vittaBackend.repository.UsuarioRepository;
+import com.vitta.vittaBackend.entity.User;
+import com.vitta.vittaBackend.repository.UserRepository;
 import com.vitta.vittaBackend.service.security.JwtTokenService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -17,6 +17,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.Optional;
 
+/**
+ * Autentica cada requisição pelo JWT do header {@code Authorization: Bearer}. A conta é buscada no banco
+ * a cada requisição: com token inválido, conta inexistente ou {@code INACTIVE}, a requisição segue sem
+ * autenticação e o Spring Security responde 401 nas rotas protegidas.
+ */
 @Component
 public class UserAuthenticationFilter extends OncePerRequestFilter {
 
@@ -24,7 +29,7 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
     private JwtTokenService jwtTokenService;
 
     @Autowired
-    private UsuarioRepository usuarioRepository;
+    private UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -35,12 +40,11 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
         if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
             String token = authorizationHeader.replace("Bearer ", "");
             try {
-//                String subject = jwtTokenService.getSubjectFromToken(token);
                 Integer userId = jwtTokenService.getUserIdFromToken(token);
-                Optional<Usuario> maybeUser = usuarioRepository.findById(userId);
+                Optional<User> maybeUser = userRepository.findById(userId);
 
                 if (maybeUser.isPresent()) {
-                    Usuario user = maybeUser.get();
+                    User user = maybeUser.get();
                     UserDetailsImpl userDetails = new UserDetailsImpl(user);
 
                     if (!userDetails.isEnabled()) {
@@ -55,7 +59,6 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 }
             } catch (Exception ex) {
-                // loga o erro, mas não bloqueia o request aqui
                 logger.error("Erro ao validar token: " + ex.getMessage());
             }
         }
