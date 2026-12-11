@@ -82,4 +82,4 @@ npx expo start
 
 ## 📚 Documentação da API
 
-Com o backend rodando no profile `dev`, a documentação interativa fica em **http://localhost:8407/swagger-ui.html**. Todas as rotas exigem token JWT, exceto cadastro e login.
+Com o backend rodando no profile `dev`, a documentação interativa fica em **http://localhost:8407/swagger-ui.html**. Todas as rotas exigem token JWT, exceto cadastro, login, renovação da sessão (`/api/auth/refresh`) e logout.
