@@ -15,7 +15,7 @@ public class TratamentoDTORequest {
      * ID do medicamento que fará parte deste tratamento.
      * Deve corresponder a um medicamento existente no catálogo.
      */
-    private Integer medicamentoId;
+    private Integer medicationId;
 
     /**
      * Nome do tratamento, para facilitar a identificação de cada um.
@@ -90,12 +90,12 @@ public class TratamentoDTORequest {
         return false;
     }
 
-    public Integer getMedicamentoId() {
-        return medicamentoId;
+    public Integer getMedicationId() {
+        return medicationId;
     }
 
-    public void setMedicamentoId(Integer medicamentoId) {
-        this.medicamentoId = medicamentoId;
+    public void setMedicationId(Integer medicationId) {
+        this.medicationId = medicationId;
     }
 
     public String getNome() {

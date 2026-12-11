@@ -1,7 +1,7 @@
 package com.vitta.vittaBackend.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.vitta.vittaBackend.enums.GeralStatus;
+import com.vitta.vittaBackend.enums.GeneralStatus;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -25,8 +25,9 @@ public class MedicamentoHistorico {
     @Column(name = "uso_de_medicamento_historico_observacao")
     private String observacao;
 
-    @Column(name = "uso_de_medicamento_historico_status")
-    private GeralStatus historicoStatus = GeralStatus.ATIVO;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "uso_de_medicamento_historico_status", nullable = false, length = 20)
+    private GeneralStatus historicoStatus = GeneralStatus.ACTIVE;
 
     //isso aki é para enviar a tabela MedicamentoHistorico para Agendamento
     @OneToOne
@@ -74,11 +75,11 @@ public class MedicamentoHistorico {
         this.observacao = observacao;
     }
 
-    public GeralStatus getHistoricoStatus() {
+    public GeneralStatus getHistoricoStatus() {
         return historicoStatus;
     }
 
-    public void setHistoricoStatus(GeralStatus historicoStatus) {
+    public void setHistoricoStatus(GeneralStatus historicoStatus) {
         this.historicoStatus = historicoStatus;
     }
 

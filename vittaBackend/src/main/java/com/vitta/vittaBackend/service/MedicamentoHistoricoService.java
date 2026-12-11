@@ -34,15 +34,18 @@ public class MedicamentoHistoricoService {
     private final MedicamentoHistoricoRepository medicamentoHistoricoRepository;
     private final AgendamentoRepository agendamentoRepository;
     private final UserRepository userRepository;
+    private final MedicationService medicationService;
 
     public MedicamentoHistoricoService(
             MedicamentoHistoricoRepository medicamentoHistoricoRepository,
             AgendamentoRepository agendamentoRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            MedicationService medicationService
     ) {
         this.medicamentoHistoricoRepository = medicamentoHistoricoRepository;
         this.agendamentoRepository = agendamentoRepository;
         this.userRepository = userRepository;
+        this.medicationService = medicationService;
     }
 
     /**
@@ -53,7 +56,7 @@ public class MedicamentoHistoricoService {
     public List<MedicamentoHistoricoDTOResponse> listarMedicamentosHistoricos(Integer userId) {
         return this.medicamentoHistoricoRepository.listarMedicamentosHistoricos(userId)
                 .stream()
-                .map(MedicamentoHistoricoDTOResponse::new)
+                .map(historico -> new MedicamentoHistoricoDTOResponse(historico, medicationService::toSummary))
                 .collect(Collectors.toList());
     }
 
@@ -65,7 +68,7 @@ public class MedicamentoHistoricoService {
      */
     public MedicamentoHistoricoDTOResponse listarMedicamentoHistoricoPorId(Integer historicoId, Integer userId) {
         MedicamentoHistorico medicamentoHistorico = validarMedicamentoHistorico(historicoId, userId);
-        return new MedicamentoHistoricoDTOResponse(medicamentoHistorico);
+        return new MedicamentoHistoricoDTOResponse(medicamentoHistorico, medicationService::toSummary);
     }
 
     /**
@@ -97,7 +100,7 @@ public class MedicamentoHistoricoService {
         medicamentoHistorico.setUser(user);
 
         MedicamentoHistorico medicamentoHistoricoSalvo = medicamentoHistoricoRepository.save(medicamentoHistorico);
-        return new MedicamentoHistoricoDTOResponse(medicamentoHistoricoSalvo);
+        return new MedicamentoHistoricoDTOResponse(medicamentoHistoricoSalvo, medicationService::toSummary);
     }
 
     /**
@@ -122,7 +125,7 @@ public class MedicamentoHistoricoService {
         }
 
         MedicamentoHistorico medicamentoHistoricoAtualizado = medicamentoHistoricoRepository.save(medicamentoHistoricoExistente);
-        return new MedicamentoHistoricoDTOResponse(medicamentoHistoricoAtualizado);
+        return new MedicamentoHistoricoDTOResponse(medicamentoHistoricoAtualizado, medicationService::toSummary);
     }
 
     /**
@@ -225,7 +228,7 @@ public class MedicamentoHistoricoService {
 
                 if(hist.getAgendamento() != null && hist.getAgendamento().getTratamento() != null) {
                     nomeTratamento = hist.getAgendamento().getTratamento().getNome();
-                    nomeMedicamento = hist.getAgendamento().getTratamento().getMedicamento().getNome();
+                    nomeMedicamento = hist.getAgendamento().getTratamento().getMedication().getName();
                 }
 
                 table.addCell(new Phrase(nomeTratamento, fontDados));
@@ -264,7 +267,7 @@ public class MedicamentoHistoricoService {
         );
 
         return historicos.stream()
-                .map(MedicamentoHistoricoDTOResponse::new)
+                .map(historico -> new MedicamentoHistoricoDTOResponse(historico, medicationService::toSummary))
                 .collect(Collectors.toList());
     }
 

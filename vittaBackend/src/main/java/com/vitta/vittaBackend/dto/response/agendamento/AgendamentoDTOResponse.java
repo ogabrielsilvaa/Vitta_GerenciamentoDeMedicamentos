@@ -3,12 +3,15 @@ package com.vitta.vittaBackend.dto.response.agendamento;
 import com.vitta.vittaBackend.dto.response.medicamentoHistorico.MedicamentoHistoricoResumoDTOResponse;
 import com.vitta.vittaBackend.dto.response.tratamento.TratamentoResumoDTOResponse;
 import com.vitta.vittaBackend.dto.response.user.UserSummaryDTOResponse;
+import com.vitta.vittaBackend.dto.response.medication.MedicationSummaryDTOResponse;
 import com.vitta.vittaBackend.entity.Agendamento;
+import com.vitta.vittaBackend.entity.Medication;
 import com.vitta.vittaBackend.enums.agendamento.AgendamentoStatus;
 import com.vitta.vittaBackend.enums.agendamento.TipoDeAlerta;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.function.Function;
 
 public class AgendamentoDTOResponse {
 
@@ -26,8 +29,9 @@ public class AgendamentoDTOResponse {
     /**
      * Construtor de mapeamento a partir da entidade Agendamento.
      * @param agendamentoEntity A entidade vinda do banco de dados.
+     * @param toMedicationSummary Monta o resumo do medicamento (com a URL assinada da foto).
      */
-    public AgendamentoDTOResponse(Agendamento agendamentoEntity) {
+    public AgendamentoDTOResponse(Agendamento agendamentoEntity, Function<Medication, MedicationSummaryDTOResponse> toMedicationSummary) {
         this.id = agendamentoEntity.getId();
         this.horarioDoAgendamento = agendamentoEntity.getHorarioDoAgendamento();
         this.tipoDeAlerta = agendamentoEntity.getTipoDeAlerta();
@@ -38,7 +42,7 @@ public class AgendamentoDTOResponse {
         }
 
         if (agendamentoEntity.getTratamento() != null) {
-            this.tratamento = new TratamentoResumoDTOResponse(agendamentoEntity.getTratamento());
+            this.tratamento = new TratamentoResumoDTOResponse(agendamentoEntity.getTratamento(), toMedicationSummary);
         }
 
         if (agendamentoEntity.getMedicamentoHistorico() != null) {

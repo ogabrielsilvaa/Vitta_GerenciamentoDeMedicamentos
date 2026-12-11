@@ -21,7 +21,7 @@ public interface MedicamentoHistoricoRepository extends JpaRepository<Medicament
      * @param userId O ID do usuário para o qual o histórico será listado.
      * @return Uma lista de entidades {@link MedicamentoHistorico} ativas para o usuário especificado.
      */
-    @Query("SELECT m FROM MedicamentoHistorico m WHERE m.user.id = :userId AND m.historicoStatus > 0")
+    @Query("SELECT m FROM MedicamentoHistorico m WHERE m.user.id = :userId AND m.historicoStatus = com.vitta.vittaBackend.enums.GeneralStatus.ACTIVE")
     List<MedicamentoHistorico> listarMedicamentosHistoricos(@Param("userId") Integer userId);
 
     /**
@@ -31,19 +31,19 @@ public interface MedicamentoHistoricoRepository extends JpaRepository<Medicament
      * @param historicoId O ID do registro de histórico a ser buscado.
      * @param userId O ID do usuário que deve ser o proprietário do medicamento associado.
      */
-    @Query("SELECT m FROM MedicamentoHistorico m WHERE m.id = :historicoId AND m.user.id = :userId AND m.historicoStatus >= 0")
+    @Query("SELECT m FROM MedicamentoHistorico m WHERE m.id = :historicoId AND m.user.id = :userId AND m.historicoStatus = com.vitta.vittaBackend.enums.GeneralStatus.ACTIVE")
     MedicamentoHistorico listarMedicamentoHistoricoPorId(@Param("historicoId") Integer historicoId, @Param("userId") Integer userId);
 
     /**
      * Realiza a exclusão lógica de um registro de histórico, garantindo que ele pertença ao usuário correto.
-     * Esta consulta de atualização (UPDATE) altera o status do histórico para 0 (inativo).
+     * Esta consulta de atualização (UPDATE) altera o status do histórico para INACTIVE.
      *
      * @param historicoId O ID do registro de histórico a ser desativado.
      * @param userId O ID do usuário proprietário do medicamento associado.
      */
     @Modifying
     @Transactional
-    @Query("UPDATE MedicamentoHistorico m SET m.historicoStatus = 0 WHERE m.id = :historicoId AND m.user.id = :userId")
+    @Query("UPDATE MedicamentoHistorico m SET m.historicoStatus = com.vitta.vittaBackend.enums.GeneralStatus.INACTIVE WHERE m.id = :historicoId AND m.user.id = :userId")
     void apagarLogicoMedicamentoHistorico(@Param("historicoId") Integer historicoId, @Param("userId") Integer userId);
 
     /**

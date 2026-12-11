@@ -56,17 +56,20 @@ class AgendamentoServiceTest {
     @Mock
     private TratamentoService tratamentoService;
 
+    @Mock
+    private MedicationService medicationService;
+
     @InjectMocks
     private AgendamentoService agendamentoService;
 
     private User userMock;
     private Tratamento tratamentoMock;
     private Agendamento agendamentoMock;
-    private Medicamento medicamentoMock;
+    private Medication medicationMock;
 
     /**
      * Configuração inicial dos cenários de teste.
-     * Cria instâncias válidas de User, Medicamento, Tratamento e Agendamento.
+     * Cria instâncias válidas de User, Medication, Tratamento e Agendamento.
      */
     @BeforeEach
     void setUp() {
@@ -74,14 +77,14 @@ class AgendamentoServiceTest {
         userMock.setId(1);
         userMock.setName("User Teste");
 
-        medicamentoMock = new Medicamento();
-        medicamentoMock.setId(10);
-        medicamentoMock.setNome("Dipirona");
+        medicationMock = new Medication();
+        medicationMock.setId(10);
+        medicationMock.setName("Dipirona");
 
         tratamentoMock = new Tratamento();
         tratamentoMock.setId(100);
         tratamentoMock.setUser(userMock);
-        tratamentoMock.setMedicamento(medicamentoMock);
+        tratamentoMock.setMedication(medicationMock);
         tratamentoMock.setStatus(TratamentoStatus.ATIVO);
         tratamentoMock.setDataDeInicio(LocalDate.now());
         tratamentoMock.setDataDeTermino(LocalDate.now().plusDays(5));

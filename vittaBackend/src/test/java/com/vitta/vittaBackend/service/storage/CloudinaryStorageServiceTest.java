@@ -68,8 +68,8 @@ class CloudinaryStorageServiceTest {
     void enviarImagem_ComPngEWebp_DeveAceitar() throws IOException {
         when(uploader.upload(any(), anyMap())).thenReturn(Map.of("public_id", "id"));
 
-        assertDoesNotThrow(() -> storageService.enviarImagem(arquivo(PNG), PastaImagem.MEDICAMENTOS));
-        assertDoesNotThrow(() -> storageService.enviarImagem(arquivo(WEBP), PastaImagem.MEDICAMENTOS));
+        assertDoesNotThrow(() -> storageService.enviarImagem(arquivo(PNG), PastaImagem.MEDICATIONS));
+        assertDoesNotThrow(() -> storageService.enviarImagem(arquivo(WEBP), PastaImagem.MEDICATIONS));
         verify(uploader, times(2)).upload(any(), anyMap());
     }
 

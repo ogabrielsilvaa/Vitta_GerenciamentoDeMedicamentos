@@ -94,11 +94,11 @@ public class Tratamento {
 
     /**
      * O medicamento que faz parte deste tratamento.
-     * Relacionamento Muitos-para-Um com a entidade Medicamento.
+     * Relacionamento Muitos-para-Um com a entidade Medication.
      */
     @ManyToOne
-    @JoinColumn(name = "medicamento_id", referencedColumnName = "medicamento_id")
-    private Medicamento medicamento;
+    @JoinColumn(name = "medication_id")
+    private Medication medication;
 
     /**
      * A lista de todos os agendamentos individuais que foram gerados a partir deste tratamento.
@@ -194,12 +194,12 @@ public class Tratamento {
         this.user = user;
     }
 
-    public Medicamento getMedicamento() {
-        return medicamento;
+    public Medication getMedication() {
+        return medication;
     }
 
-    public void setMedicamento(Medicamento medicamento) {
-        this.medicamento = medicamento;
+    public void setMedication(Medication medication) {
+        this.medication = medication;
     }
 
     public List<Agendamento> getAgendamentos() {

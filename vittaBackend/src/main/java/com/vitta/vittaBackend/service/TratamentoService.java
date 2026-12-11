@@ -4,7 +4,8 @@ import com.vitta.vittaBackend.dto.request.tratamento.TratamentoAtualizarDTOReque
 import com.vitta.vittaBackend.dto.request.tratamento.TratamentoDTORequest;
 import com.vitta.vittaBackend.dto.response.tratamento.TratamentoDTOResponse;
 import com.vitta.vittaBackend.entity.Agendamento;
-import com.vitta.vittaBackend.entity.Medicamento;
+import com.vitta.vittaBackend.entity.Medication;
+import com.vitta.vittaBackend.enums.GeneralStatus;
 import com.vitta.vittaBackend.entity.Tratamento;
 import com.vitta.vittaBackend.entity.User;
 import com.vitta.vittaBackend.enums.TipoFrequencia;
@@ -12,7 +13,7 @@ import com.vitta.vittaBackend.enums.tratamento.TratamentoStatus;
 import com.vitta.vittaBackend.enums.agendamento.AgendamentoStatus;
 import com.vitta.vittaBackend.enums.agendamento.TipoDeAlerta;
 import com.vitta.vittaBackend.repository.AgendamentoRepository;
-import com.vitta.vittaBackend.repository.MedicamentoRepository;
+import com.vitta.vittaBackend.repository.MedicationRepository;
 import com.vitta.vittaBackend.repository.TratamentoRepository;
 import com.vitta.vittaBackend.repository.UserRepository;
 import com.vitta.vittaBackend.exception.ResourceNotFoundException;
@@ -31,20 +32,23 @@ public class TratamentoService {
 
     private final TratamentoRepository tratamentoRepository;
     private final AgendamentoRepository agendamentoRepository;
-    private final MedicamentoRepository medicamentoRepository;
+    private final MedicationRepository medicationRepository;
+    private final MedicationService medicationService;
     private final UserRepository userRepository;
     private final AgendamentoService agendamentoService;
 
     public TratamentoService(
             TratamentoRepository tratamentoRepository,
             AgendamentoRepository agendamentoRepository,
-            MedicamentoRepository medicamentoRepository,
+            MedicationRepository medicationRepository,
+            MedicationService medicationService,
             UserRepository userRepository,
             AgendamentoService agendamentoService
     ) {
         this.tratamentoRepository = tratamentoRepository;
         this.agendamentoRepository = agendamentoRepository;
-        this.medicamentoRepository = medicamentoRepository;
+        this.medicationRepository = medicationRepository;
+        this.medicationService = medicationService;
         this.userRepository = userRepository;
         this.agendamentoService = agendamentoService;
     }
@@ -57,7 +61,7 @@ public class TratamentoService {
     public List<TratamentoDTOResponse> listarTratamentos(Integer userId) {
         return tratamentoRepository.listarTratamentos(userId)
                 .stream()
-                .map(TratamentoDTOResponse::new)
+                .map(tratamento -> new TratamentoDTOResponse(tratamento, medicationService::toSummary))
                 .collect(Collectors.toList());
     }
 
@@ -69,7 +73,7 @@ public class TratamentoService {
      */
     public TratamentoDTOResponse listarTratamentoPorId(Integer tratamentoId, Integer userId) {
         Tratamento tratamento = validarTratamento(tratamentoId, userId);
-        return new TratamentoDTOResponse(tratamento);
+        return new TratamentoDTOResponse(tratamento, medicationService::toSummary);
     }
 
     /**
@@ -81,21 +85,15 @@ public class TratamentoService {
     @Transactional
     public TratamentoDTOResponse cadastrarTratamento(TratamentoDTORequest tratamentoDTORequest, Integer userId) {
 
-        // linkar com Medicamento e User já cadastrados passando o ID no DTORequest
-        Medicamento medicamento = medicamentoRepository.listarMedicamentoPorId(
-                tratamentoDTORequest.getMedicamentoId(),
-                userId
-        );
-
-        if (medicamento == null) {
-            throw new ResourceNotFoundException("Medicamento não encontrado.");
-        }
+        Medication medication = medicationRepository.findByIdAndUserIdAndStatus(
+                        tratamentoDTORequest.getMedicationId(), userId, GeneralStatus.ACTIVE)
+                .orElseThrow(() -> new ResourceNotFoundException("Medicamento não encontrado."));
 
         User user = userRepository.getReferenceById(userId);
 
         Tratamento tratamento = new Tratamento();
 
-        tratamento.setMedicamento(medicamento);
+        tratamento.setMedication(medication);
         tratamento.setNome(tratamentoDTORequest.getNome());
         tratamento.setDosagem(tratamentoDTORequest.getDosagem());
         tratamento.setInstrucoes(tratamentoDTORequest.getInstrucoes());
@@ -130,7 +128,7 @@ public class TratamentoService {
         }
 
         Tratamento tratamentoSalvo = tratamentoRepository.save(tratamento);
-        return new TratamentoDTOResponse(tratamentoSalvo);
+        return new TratamentoDTOResponse(tratamentoSalvo, medicationService::toSummary);
     }
 
     /**
@@ -213,7 +211,7 @@ public class TratamentoService {
         }
 
         Tratamento tratamentoAtualizado = tratamentoRepository.save(tratamentoExistente);
-        return new TratamentoDTOResponse(tratamentoAtualizado);
+        return new TratamentoDTOResponse(tratamentoAtualizado, medicationService::toSummary);
     }
 
     /**
